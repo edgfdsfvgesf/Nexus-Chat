@@ -2,6 +2,9 @@
 
 None of these are covered by the MIT licence that covers the code.
 
+Each `.mp3` is a copy of the `.ogg` of the same name, for web views that cannot
+read Ogg.
+
 ## Start-up
 
 `intro` and `open` were generated with [ElevenLabs](https://elevenlabs.io)
