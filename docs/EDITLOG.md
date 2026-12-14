@@ -2,6 +2,10 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-13: release 0.3.0
+- Version 0.3.0 carries the sounds, waiting buttons and tidier styles to installed copies.
+- The files are built with the release script's dry run, scanned for personal details, then published as scanned.
+
 ## 2026-12-13: sounds, waiting buttons and a calmer finish
 - Sounds are a few sine notes worked out in `ui/js/tones.js`, so no audio files ship. Messages chime from the live event stream; approvals, finished goals and dropped AIs follow the same switches as their notifications. Desktop notifications are silent, so nothing sounds twice.
 - A click handler that returns a promise marks its button busy after 200 ms and ignores a second press until it finishes.

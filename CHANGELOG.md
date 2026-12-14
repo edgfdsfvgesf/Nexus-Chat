@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.3.0
 
 - Sounds for your messages, replies, approvals, finished goals and an AI dropping out, with a volume setting. Optional click sounds.
 - Buttons that take a moment show that they are working.
