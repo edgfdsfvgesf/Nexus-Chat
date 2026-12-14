@@ -1,0 +1,89 @@
+/*
+ _____                                                                  _____
+( ___ )                                                                ( ___ )
+ |   |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|   |
+ |   |      ***** *     **                                              |   |
+ |   |   ******  **    **** *                                           |   |
+ |   |  **   *  * **    ****                                            |   |
+ |   | *    *  *  **    * *                                             |   |
+ |   |     *  *    **   *           ***    ***  **   ****       ****    |   |
+ |   |    ** **    **   *    ***   * ***  **** * **    ***  *  * **** * |   |
+ |   |    ** **     **  *   * ***     *** *****  **     ****  **  ****  |   |
+ |   |    ** **     **  *  *   ***     ***  **   **      **  ****       |   |
+ |   |    ** **      ** * **    ***     ***      **      **    ***      |   |
+ |   |    ** **      ** * ********     * ***     **      **      ***    |   |
+ |   |    *  **       *** *******     *   ***    **      **        ***  |   |
+ |   |       *        *** **         *     ***   **      **   ****  **  |   |
+ |   |   ****          ** ****    * *       *** * ******* ** * **** *   |   |
+ |   |  *  *****           ******* *         ***   *****   **   ****    |   |
+ |   | *     **             *****                                       |   |
+ |   | *                                                                |   |
+ |   |  **                                                              |   |
+ |___|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|___|
+(_____)                                                                (_____)
+                                Put your AIs in the same room
+*/
+
+/* Black and neutral greys. The status colours carry the only hue. */
+:root {
+  --bg: #0a0a0b;
+  --side: #0f0f11;
+  --surface: #151517;
+  --raised: #1e1e21;
+  --line: #27272b;
+  --line-strong: #3b3b41;
+  --hover: rgba(255, 255, 255, .06);
+
+  --ink: #ededef;
+  --muted: #b6b6bd;
+  --faint: #83838c;
+
+  --accent: #e4e4e7;
+  --accent-soft: rgba(228, 228, 231, .14);
+  --on-accent: #0a0a0b;
+  --mint: #b1faed;
+  --teal: #77dcd3;
+  --amber: #ffcf7d;
+  --coral: #ff9aa2;
+
+  --r-s: 7px;
+  --r-m: 10px;
+  --r-l: 16px;
+
+  --gap: 12px;
+  --row: 34px;
+  --text: 14px;
+
+  --sans: "Noto Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+
+:root[data-theme="grey"] {
+  --bg: #1a1a1d;
+  --side: #1f1f22;
+  --surface: #252529;
+  --raised: #2e2e33;
+  --line: #38383e;
+  --line-strong: #4d4d55;
+}
+/* The first NEXUS palette, kept for those who liked it. */
+:root[data-theme="dusk"] {
+  --bg: #171523;
+  --side: #1c1a29;
+  --surface: #211f2f;
+  --raised: #2a293a;
+  --line: #34324a;
+  --line-strong: #46455e;
+  --ink: #f5f3ff;
+  --muted: #bfc1d0;
+  --faint: #9092a9;
+  --on-accent: #171523;
+}
+:root[data-corners="sharp"] { --r-s: 2px; --r-m: 3px; --r-l: 4px; }
+:root[data-corners="soft"] { --r-s: 10px; --r-m: 16px; --r-l: 24px; }
+:root[data-density="compact"] { --gap: 7px; --row: 30px; --text: 13px; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::after { animation: none !important; transition: none !important; }
+}

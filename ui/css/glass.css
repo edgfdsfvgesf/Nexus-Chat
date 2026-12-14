@@ -1,0 +1,82 @@
+/*
+ _____                                                                  _____
+( ___ )                                                                ( ___ )
+ |   |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|   |
+ |   |      ***** *     **                                              |   |
+ |   |   ******  **    **** *                                           |   |
+ |   |  **   *  * **    ****                                            |   |
+ |   | *    *  *  **    * *                                             |   |
+ |   |     *  *    **   *           ***    ***  **   ****       ****    |   |
+ |   |    ** **    **   *    ***   * ***  **** * **    ***  *  * **** * |   |
+ |   |    ** **     **  *   * ***     *** *****  **     ****  **  ****  |   |
+ |   |    ** **     **  *  *   ***     ***  **   **      **  ****       |   |
+ |   |    ** **      ** * **    ***     ***      **      **    ***      |   |
+ |   |    ** **      ** * ********     * ***     **      **      ***    |   |
+ |   |    *  **       *** *******     *   ***    **      **        ***  |   |
+ |   |       *        *** **         *     ***   **      **   ****  **  |   |
+ |   |   ****          ** ****    * *       *** * ******* ** * **** *   |   |
+ |   |  *  *****           ******* *         ***   *****   **   ****    |   |
+ |   | *     **             *****                                       |   |
+ |   | *                                                                |   |
+ |   |  **                                                              |   |
+ |___|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|___|
+(_____)                                                                (_____)
+                                Put your AIs in the same room
+*/
+
+/* Liquid glass: frosted surfaces over slow colour, and buttons that pour apart. */
+
+:root[data-theme="glass"] {
+  --bg: rgba(12, 12, 16, .58);
+  --side: rgba(255, 255, 255, .045);
+  --surface: rgba(255, 255, 255, .065);
+  --raised: rgba(255, 255, 255, .11);
+  --line: rgba(255, 255, 255, .11);
+  --line-strong: rgba(255, 255, 255, .2);
+  --ink: #f6f6f9;
+  --muted: #cfcfd9;
+  --faint: #9d9dad;
+  --on-accent: #0c0c10;
+  --r-s: 11px;
+  --r-m: 16px;
+  --r-l: 22px;
+}
+
+/* The light behind the glass. */
+:root[data-theme="glass"] body { background: #08080b; }
+:root[data-theme="glass"] body::before {
+  content: ""; position: fixed; inset: -30%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(32% 28% at 24% 30%, rgba(122, 110, 255, .55), transparent 70%),
+    radial-gradient(30% 32% at 76% 26%, rgba(72, 208, 214, .42), transparent 70%),
+    radial-gradient(34% 30% at 62% 78%, rgba(255, 122, 172, .34), transparent 70%),
+    radial-gradient(26% 26% at 22% 76%, rgba(120, 190, 255, .34), transparent 70%);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to { transform: translate(6%, -4%) rotate(14deg) scale(1.08); }
+}
+
+:root[data-theme="glass"] :is(.titlebar, .side, .panel, .browser, .chat-head, .settings-nav) {
+  backdrop-filter: blur(30px) saturate(170%);
+}
+
+/* Things that float get a bright rim, as if the light caught their edge. */
+:root[data-theme="glass"] :is(.composer, .card, .list, .fresh-box, .dialog, .toast, .need, .compare article, .msg-tools, .msg.you .msg-body, .turn.active, .banner) {
+  backdrop-filter: blur(26px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 12px 34px rgba(0, 0, 0, .3);
+}
+:root[data-theme="glass"] :is(.dialog, .toast, .need, .msg-tools) { background: rgba(30, 30, 40, .62); }
+:root[data-theme="glass"] :is(.btn, .pick, .seg, .address) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+:root[data-theme="glass"] :is(.btn, .icon-btn, .pick, .seg button, .slider, .nav, .switch) { border-radius: 999px; }
+:root[data-theme="glass"] :is(input[type="text"], input[type="number"], select, textarea, pre.code) { background: rgba(0, 0, 0, .26); }
+:root[data-theme="glass"] .composer textarea, :root[data-theme="glass"] .address input[type="text"], :root[data-theme="glass"] .palette input { background: transparent; }
+:root[data-theme="glass"] select option { background: #1c1c24; }
+:root[data-theme="glass"] .slider { background: rgba(255, 255, 255, .15); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28); }
+:root[data-theme="glass"] .veil { background: rgba(6, 6, 10, .38); backdrop-filter: blur(6px); }
+:root[data-theme="glass"] .splash { background: #0a0a0b; }
+
+/* The drops must be solid for the filter to join them. */
+:root[data-theme="glass"] .goo i { background: #34343f; }
+
+:root[data-motion="off"][data-theme="glass"] body::before { animation: none; }

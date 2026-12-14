@@ -1,0 +1,71 @@
+/*
+ _____                                                                  _____
+( ___ )                                                                ( ___ )
+ |   |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|   |
+ |   |      ***** *     **                                              |   |
+ |   |   ******  **    **** *                                           |   |
+ |   |  **   *  * **    ****                                            |   |
+ |   | *    *  *  **    * *                                             |   |
+ |   |     *  *    **   *           ***    ***  **   ****       ****    |   |
+ |   |    ** **    **   *    ***   * ***  **** * **    ***  *  * **** * |   |
+ |   |    ** **     **  *   * ***     *** *****  **     ****  **  ****  |   |
+ |   |    ** **     **  *  *   ***     ***  **   **      **  ****       |   |
+ |   |    ** **      ** * **    ***     ***      **      **    ***      |   |
+ |   |    ** **      ** * ********     * ***     **      **      ***    |   |
+ |   |    *  **       *** *******     *   ***    **      **        ***  |   |
+ |   |       *        *** **         *     ***   **      **   ****  **  |   |
+ |   |   ****          ** ****    * *       *** * ******* ** * **** *   |   |
+ |   |  *  *****           ******* *         ***   *****   **   ****    |   |
+ |   | *     **             *****                                       |   |
+ |   | *                                                                |   |
+ |   |  **                                                              |   |
+ |___|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|___|
+(_____)                                                                (_____)
+                                Put your AIs in the same room
+*/
+
+/* Parts the live app needs beyond the original demo. */
+.banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--surface); font-size: 13px; }
+.banner span { flex: 1; min-width: 180px; }
+
+.pending { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pending .chip button { display: inline-grid; place-items: center; color: inherit; }
+.pending .chip.reply { max-width: 100%; }
+.pending .chip.reply span { overflow: hidden; text-overflow: ellipsis; }
+
+.file-chip { display: inline-flex; align-items: center; gap: 8px; margin: 8px 8px 0 0; padding: 6px 11px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); font-family: var(--mono); font-size: 12.5px; }
+.file-chip:hover { border-color: var(--accent); }
+
+.msg-text { white-space: normal; }
+.msg-text p { margin: 0; white-space: pre-wrap; }
+.msg-text p + p, .msg-text p + ul, .msg-text ul + p, .msg-text p + pre, .msg-text pre + p { margin-top: 8px; }
+.msg-text ul, .msg-text ol { margin: 4px 0; padding-left: 20px; }
+.msg-text code, .doc code { font: 12.5px var(--mono); background: var(--bg); border-radius: 4px; padding: 1px 5px; }
+.msg-text pre, .doc pre { margin: 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-s); overflow: auto; }
+.msg-text pre code, .doc pre code { background: none; padding: 0; }
+.msg-text h3 { font-size: 14px; margin: 10px 0 4px; }
+.msg-text a, .doc a { color: var(--accent); }
+
+.empty { margin: auto; max-width: 360px; text-align: center; color: var(--faint); font-size: 13px; }
+
+.turn .avatar.away { opacity: .4; }
+
+.task { grid-template-columns: 18px minmax(0, 1fr) auto auto; }
+.task .remove { opacity: 0; width: 20px; height: 20px; }
+.task:hover .remove, .task .remove:focus-visible { opacity: 1; }
+.pinned { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: var(--r-s); background: var(--surface); font-size: 12.5px; text-align: left; width: 100%; }
+
+.form { display: flex; flex-direction: column; gap: 12px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.form input[type="text"], .form select, .form textarea { width: 100%; color: var(--ink); }
+.form textarea { min-height: 70px; resize: vertical; }
+.dialog.narrow { width: min(460px, 100%); }
+.dialog pre.code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.error { color: var(--coral); font-size: 13px; }
+
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; }
+.swatch[aria-pressed="true"] { border-color: var(--ink); }
+
+.line input[type="number"] { width: 90px; }
+.line input[type="text"] { width: min(260px, 100%); }
+.drop-target { outline: 2px dashed var(--accent); outline-offset: -8px; }

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice">
+  <!-- Original NEXUS dusk. The steep faces repeat the slant of the logo's middle stroke. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#221b38"/>
+      <stop offset=".34" stop-color="#46295a"/>
+      <stop offset=".54" stop-color="#8d4676"/>
+      <stop offset=".66" stop-color="#c76f8c"/>
+      <stop offset=".74" stop-color="#e0a08f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+
+  <!-- far range -->
+  <path fill="#9a5683" d="M0 650 L120 590 L190 628 L330 520 L420 618 L520 574 L640 662 L790 560 L880 636 L1010 548 L1130 650 L1260 596 L1360 640 L1470 552 L1600 626 L1600 1000 L0 1000Z"/>
+  <path fill="#834876" d="M330 520 L420 618 L392 640 L330 560Z M790 560 L880 636 L850 662Z M1010 548 L1130 650 L1096 672 L1010 590Z M1470 552 L1600 626 L1600 668Z"/>
+
+  <!-- middle range -->
+  <path fill="#6b3f74" d="M0 742 L90 690 L250 600 L372 744 L470 704 L560 756 L720 640 L860 790 L990 712 L1060 742 L1210 622 L1356 778 L1450 724 L1600 668 L1600 1000 L0 1000Z"/>
+  <path fill="#583468" d="M250 600 L372 744 L322 776 L250 668Z M720 640 L860 790 L806 820 L720 700Z M1210 622 L1356 778 L1300 806 L1210 690Z"/>
+
+  <!-- near range -->
+  <path fill="#453064" d="M0 828 L140 742 L300 872 L430 800 L520 846 L610 780 L760 906 L900 838 L1100 744 L1270 880 L1400 820 L1500 858 L1600 800 L1600 1000 L0 1000Z"/>
+  <path fill="#39285a" d="M140 742 L300 872 L238 910 L140 816Z M610 780 L760 906 L700 940 L610 846Z M1100 744 L1270 880 L1206 914 L1100 818Z"/>
+
+  <!-- foreground -->
+  <path fill="#2a2149" d="M0 916 L180 856 L350 946 L560 884 L760 962 L960 892 L1180 956 L1380 880 L1600 940 L1600 1000 L0 1000Z"/>
+  <path fill="#201a3a" d="M180 856 L350 946 L300 1000 L180 916Z M960 892 L1180 956 L1130 1000 L1030 1000Z M1380 880 L1600 940 L1600 1000 L1470 1000Z"/>
+</svg>

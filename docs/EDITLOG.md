@@ -1,0 +1,135 @@
+# Edit log
+
+Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
+
+## 2026-12-13: promo video, screenshots and release files
+- The app was filmed frame by frame with stand-in AIs, then cut in Premiere Pro (camera moves, title cards, its own soundtrack). The video ships with each release; screenshots and a short preview are in `media/imgs`.
+- The release script also writes `SHA256SUMS.txt`.
+
+## 2026-12-13: three faults found by filming the app
+- The live browser view stayed blank for any viewer after the first (a redraw, a reload, switching chats): the previous screen cast was never ended. It is now restarted for each new viewer.
+- The first page an AI opened could stay blank for 20 seconds: a screenshot asked for while the page is being replaced is never answered. It is now asked for again after 1.5 s.
+- With the browser open, a long status line widened the chat under the panel and cut off text. The chat column is pinned to its space.
+- Added the release script, change log, contributing and security pages, issue forms and a new README.
+
+## 2026-12-13: matched the motion to the reference videos
+- Turn: a band of dots led by the AI's colour, which forms a small hill when the reply lands.
+- Record: the hill pours into a column beside the steps; pointing at a step lights its stretch.
+- Start-up: the orb now has slanted ribbons of light, grain and a shadow that breaks it into dots.
+- Split buttons part with a liquid neck. The task list has a segmented progress ring.
+- Fixed: settings tabs went blank between 760 and 900 px wide; opening a record no longer scrolls it away.
+- Checked in the running app: record open and hover, orb and gather, split, glass theme, ring, search results in the panel.
+
+## 2026-12-13: search that holds up
+- Word searches no longer scrape a search engine. They go to search services made for AIs (Exa, then Parallel, then Firecrawl), which need no account. A service that fails or hits its limit drops to the back of the line for a minute. Bing in the browser is the last resort only.
+- Results show as a page of Nexus's own, so reading, clicking and going back work as on any page.
+- Settings has an optional search key (exa.ai) for people who want their own allowance.
+- Checked live: all three services answer from the app's code; four searches through the browser tools came back on topic in about a second; click and back work. Exa's keyless limit cuts in and out, and the fallback covered it.
+- Left out: You.com (rate limited on the first try, and its terms restrict automated use). A custom or bundled browser would not have helped.
+
+## 2026-12-13: browser, updates, motion, glass theme (0.2.0, not yet released)
+
+- In-chat browser (headless Edge behind a public-internet-only proxy), its tools and its panel.
+- Update check on every open (signed, from GitHub releases). Turn wave, step history, app motion,
+  start-up animation, liquid glass theme, source banner (`scripts/add-header.sh`).
+- Checked: workspace tests and clippy passed before the last small search and layout fixes; the hub
+  builds after them. Chat, step records and browser panel seen working with stand-in AIs.
+
+Left to do:
+
+- Look at the narrow-layout fix, glass theme, start-up animation, live wave, approval card, settings.
+- Rerun tests, clippy, fmt and `sh scripts/privacy-scan.sh --all`.
+- `scripts/build-installer.ps1` must set the signing key (kept outside the repo) or the build fails.
+- Try the updater against a local feed (`NEXUS_UPDATE_URL`, debug build).
+- Screenshots, video, README, push, release 0.2.0, check the GitHub page.
+- Known limit: search sites give the automated browser weak results for some wordings.
+
+## 2026-12-13 · M8 · feat
+
+**Files:** `scripts/build-installer.ps1`, `README.md`
+
+**What:** A Windows installer (2.5 MB, per user, fetches WebView2 if missing). The script replaces source paths inside the program, then refuses to finish if the builder's user name is still there.
+
+**Why:** A plain release build carried the user name hundreds of times.
+
+**Checked:** Built the installer; no user name or home folder in the program.
+
+**Not covered:** The installer has not been run.
+
+## 2026-12-13 · M7 · change
+
+**Files:** `ui/css/`, `ui/js/`, `crates/nexus-core/src/settings.rs`, `crates/nexus-app/src/main.rs`
+
+**What:** The app is now black and neutral grey with a light grey accent. Themes are Black, Grey and Dusk (the first NEXUS palette, with its ridgelines). The window paints dark from the first frame.
+
+**Why:** The new direction for the look.
+
+**Checked:** Chat, Appearance settings and new chat in the browser; tests pass. Found and fixed an invisible knob on switches that were on.
+
+**Next:** Motion, the start-up animation, a liquid glass theme and a browser inside each chat.
+
+## 2026-12-13 · M3, M8 · fix
+
+**Files:** `crates/nexus-core/src/engine/`, `crates/nexus-hub/src/bridge.rs`, `ui/js/`
+
+**What:** `mark_done` now works right after a message. The done note no longer follows a stray "everyone has passed". Imported chats drop approval and change cards, which could otherwise share or read a local file. The bridge retries while Nexus restarts. PDFs are no longer shown as raw text. The MCP library is pinned exactly.
+
+**Checked:** New tests for the done flow and for imports; 19 tests pass, lint is clean.
+
+## 2026-12-13 · M8 · feat
+
+**Files:** `crates/nexus-app/`
+
+**What:** Desktop window with custom title bar, tray menu, single instance, start with Windows, Ctrl Alt N, notifications. Closing to the tray frees the window.
+
+**Checked:** Drove the real window over its debug port: sign-in, maximise, close to tray, reopen, second launch. Release build: 7.6 MB, window loaded in 1.5 s, 225 MB open, 6 MB in the tray.
+
+**Not covered:** Autostart, the shortcut, the tray menu and notifications have not been tried by hand. No installer yet.
+
+## 2026-12-13 · M3, M5, M6, M7 · feat
+
+**Files:** `ui/`
+
+**What:** The demo's screens rebuilt as ES modules on the live hub. Settings that did nothing in the demo were left out.
+
+**Checked:** In the browser at 1280×800 and 640×760 with scripted AIs on the real MCP endpoint: approval, vote, changes viewer, sending, search, settings, dashboard, connect screen, new chat. Then two real Claude Code instances wrote a two-line poem, one line each, with file locks, and stopped by themselves once the chat went quiet.
+
+**Bugs found and fixed:** newest message hidden behind the composer; change cards repeated their text; dashboard redrew every 15 seconds; titles cut mid-word; connection status squeezed.
+
+## 2026-12-13 · M0, M1, M2, M4 · feat
+
+**Files:** `Cargo.toml`, `crates/nexus-core/`, `crates/nexus-hub/`, `scripts/`, `.github/`
+
+**What:** The core (turns, storage, locks, snapshots, safety checks) and the hub (REST, live events, 21 MCP tools, stdio bridge, public link, command line), plus the privacy check and CI.
+
+**Checked:** Turn-rule and safety tests; end-to-end tests over HTTP, including wrong tokens, other websites, a forged host name and the bridge.
+
+**Not covered:** The public link has not been started against real `cloudflared`. CI has not run.
+
+**Next:** Try the other AI apps, then the installer.
+
+## 2026-12-13 · Demo · fix
+
+**Files:** `demo/css/chat.css`, `demo/js/chat.js`
+
+**What:** A quoted reply is now marked with a small reply icon instead of a side border, which read as generic.
+
+**Checked:** Sent a threaded reply in the browser and confirmed the icon and text render, with no errors.
+
+## 2026-12-13 18:33 · Demo · feat
+
+**Files:** `demo/`, `docs/`, `CLAUDE.md`, `.gitignore`
+
+**What:** A clickable prototype of the planned app: chat with scripted AI turns, turn controls, task board, pinned brief, files, team, approval gate, vote, diff and file viewers, search palette, new chat, dashboard and eleven settings tabs.
+
+**Why:** To agree on the look and behaviour before building the Rust app.
+
+**Changed from the plan:** The brand now comes from the first NEXUS (mark, wordmark, dusk palette, wallpaper), not from `offload`. Auto-typing into other apps is dropped.
+
+**Checked:** Served locally and driven in a browser at 1280×800 and 640×760: scripted run through approval, vote and completion; diff viewer; settings search; new chat screen; dashboard; connection test; @mention, side by side and structured turns. No console errors on the last pass.
+
+**Bugs found and fixed:** timeline did not stay at the newest message; an unpicked AI could take the first turn of a new chat; nested lists rendered as `[object HTMLDivElement]`; connect card was squeezed.
+
+**Not covered:** Nothing talks to a real AI. Buttons such as export, attach and update show what they would do. Text size has no effect with compact spacing. The demo's New chat always plays the same sample script.
+
+**Next:** Feedback on the demo, then M0.

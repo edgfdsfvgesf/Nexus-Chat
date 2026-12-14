@@ -1,0 +1,38 @@
+#!/bin/sh
+#  _____                                                                  _____
+# ( ___ )                                                                ( ___ )
+#  |   |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|   |
+#  |   |      ***** *     **                                              |   |
+#  |   |   ******  **    **** *                                           |   |
+#  |   |  **   *  * **    ****                                            |   |
+#  |   | *    *  *  **    * *                                             |   |
+#  |   |     *  *    **   *           ***    ***  **   ****       ****    |   |
+#  |   |    ** **    **   *    ***   * ***  **** * **    ***  *  * **** * |   |
+#  |   |    ** **     **  *   * ***     *** *****  **     ****  **  ****  |   |
+#  |   |    ** **     **  *  *   ***     ***  **   **      **  ****       |   |
+#  |   |    ** **      ** * **    ***     ***      **      **    ***      |   |
+#  |   |    ** **      ** * ********     * ***     **      **      ***    |   |
+#  |   |    *  **       *** *******     *   ***    **      **        ***  |   |
+#  |   |       *        *** **         *     ***   **      **   ****  **  |   |
+#  |   |   ****          ** ****    * *       *** * ******* ** * **** *   |   |
+#  |   |  *  *****           ******* *         ***   *****   **   ****    |   |
+#  |   | *     **             *****                                       |   |
+#  |   | *                                                                |   |
+#  |   |  **                                                              |   |
+#  |___|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|___|
+# (_____)                                                                (_____)
+#                                 Put your AIs in the same room
+
+# Enable once per clone: git config core.hooksPath scripts/hooks
+
+email=$(git config user.email)
+case "$email" in
+    *@users.noreply.github.com) ;;
+    *)
+        echo "Commit stopped: set a GitHub no-reply address for this repository first."
+        echo "  git config user.email <id>+<name>@users.noreply.github.com"
+        exit 1
+        ;;
+esac
+
+exec sh "$(git rev-parse --show-toplevel)/scripts/privacy-scan.sh" --staged

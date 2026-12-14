@@ -1,0 +1,23 @@
+name: Something is broken
+description: A bug, a crash or something that looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Nexus version
+      description: Shown in Settings, About.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Which AI apps were connected
+      placeholder: Claude Code, Codex
+  - type: markdown
+    attributes:
+      value: Please do not paste tokens, keys or full folder paths.

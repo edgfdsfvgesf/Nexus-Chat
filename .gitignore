@@ -1,0 +1,14 @@
+/target
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.claude/
+.privacy-patterns
+/crates/nexus-app/gen
+
+# Video editing project and footage: large, and they record local paths.
+/media/marketing/premiere/
+# The finished video is published with each release, not kept in the history.
+/media/marketing/*.mp4

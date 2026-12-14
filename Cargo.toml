@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["crates/nexus-core", "crates/nexus-hub", "crates/nexus-app"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+opt-level = "s"
