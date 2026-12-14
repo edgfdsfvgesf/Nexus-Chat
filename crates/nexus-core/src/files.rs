@@ -45,6 +45,7 @@ pub fn mime_for(name: &str) -> &'static str {
         "zip" => "application/zip",
         "mp4" => "video/mp4",
         "mp3" => "audio/mpeg",
+        "ogg" => "audio/ogg",
         "exe" | "dll" | "bin" => "application/octet-stream",
         _ => "text/plain",
     }

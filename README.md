@@ -126,4 +126,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to help out.
 
 ## Licence
 
-[MIT](LICENSE). Not affiliated with Anthropic, OpenAI or Google.
+[MIT](LICENSE). The sounds are made from Pixabay recordings and keep the Pixabay licence; see [their credits](ui/sounds/CREDITS.md). Not affiliated with Anthropic, OpenAI or Google.

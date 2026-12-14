@@ -2,6 +2,12 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-14: recorded sounds
+- The computed tones sounded synthetic, so `tones.js` is gone. `ui/sounds/` holds eight short files made from Pixabay recordings: one kalimba note (retuned and played at other pitches), a mouse click and air swooshes. About 125 kB.
+- The start-up keeps its timing: air under the orb, five plucks while the dots gather, a chord as the mark settles. If the file is still loading at the first frame, it starts part way in to stay in step.
+- Checked in headless Edge: all eight decode, both start-up sounds and the five events play, no errors; levels and clipping measured.
+- Not covered: judged by measurement and spectrograms, not by ear.
+
 ## 2026-12-14: website and documentation
 - `site/` holds a home page and a documentation page. `scripts/build-site.sh` adds the screenshots, brand files and the published release's version, size and video; `.github/workflows/pages.yml` publishes on a push to the site and on a new release.
 - The orb and mark drawing moved from `splash.js` to `ui/js/orb.js`, so the app's start-up and the website draw the same thing. On the home page, scrolling gathers the orb into the mark.

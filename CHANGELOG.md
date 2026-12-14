@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- New sounds, made from recordings of a kalimba, a mouse and moving air instead of computed tones.
+
 ## 0.3.1
 
 - Start-up has sound, timed to the animation.

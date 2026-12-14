@@ -22,15 +22,16 @@
 // (_____)                                                                (_____)
 //                                 Put your AIs in the same room
 
-// Plays the app's sounds, as the settings allow.
+// Plays the app's sounds, as the settings allow. They are short recordings in
+// ui/sounds; CREDITS.md there says where each came from.
 
-import { render, RATE } from "./tones.js";
 import { S } from "./store.js";
 
 const LOUDNESS = { quiet: 0.3, normal: 0.6, loud: 1 };
 
 let context = null;
 const buffers = new Map();
+const loading = new Map();
 const lastPlayed = new Map();
 
 /* Browsers keep sound off until the person has touched the page once. */
@@ -40,14 +41,22 @@ function ready() {
   return context;
 }
 
-function bufferFor(name) {
-  if (!buffers.has(name)) {
-    const samples = render(name);
-    const buffer = ready().createBuffer(1, samples.length, RATE);
-    buffer.copyToChannel(samples, 0);
-    buffers.set(name, buffer);
+/* Each sound is fetched and decoded once, the first time it is wanted. */
+function load(name) {
+  if (!loading.has(name)) {
+    loading.set(name, fetch(`/sounds/${name}.ogg`)
+      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(response.status)))
+      .then((bytes) => ready().decodeAudioData(bytes))
+      .then((buffer) => {
+        buffers.set(name, buffer);
+        return buffer;
+      })
+      .catch(() => {
+        loading.delete(name);
+        return null;
+      }));
   }
-  return buffers.get(name);
+  return loading.get(name);
 }
 
 function play(name, delay = 0) {
@@ -62,24 +71,37 @@ function play(name, delay = 0) {
   // A plain browser holds sound back until a click or a key, and a held sound
   // would play late. The desktop app lets it play at once.
   if (audio.state !== "running" && !navigator.userActivation?.hasBeenActive) return;
-  const source = audio.createBufferSource();
   const volume = audio.createGain();
-  source.buffer = bufferFor(name);
   volume.gain.value = LOUDNESS[prefs.volume] ?? LOUDNESS.normal;
-  source.connect(volume).connect(audio.destination);
-  source.start(audio.currentTime + delay);
+  volume.connect(audio.destination);
+  const asked = audio.currentTime;
+  let source = null;
+  let stopped = false;
+  const start = (buffer) => {
+    if (!buffer || stopped) return;
+    source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(volume);
+    // The start-up sound follows an animation, so if it had to be fetched
+    // first it joins where it should be by now.
+    const late = name === "intro" ? Math.max(0, audio.currentTime - asked) : 0;
+    source.start(audio.currentTime + delay, late);
+  };
+  if (buffers.has(name)) start(buffers.get(name));
+  else load(name).then(start);
   return {
     /** Fades the sound away. */
     stop: (seconds = 0.25) => {
+      stopped = true;
       volume.gain.setTargetAtTime(0, audio.currentTime, seconds / 4);
-      source.stop(audio.currentTime + seconds);
+      source?.stop(audio.currentTime + seconds);
     },
   };
 }
 
-/** Builds a sound ahead of time, so that building it cannot delay a frame. */
+/** Fetches a sound ahead of time, so that it starts when asked. */
 export function prepare(name) {
-  if (S.data?.settings.notifications.sounds) bufferFor(name);
+  if (S.data?.settings.notifications.sounds) load(name);
 }
 
 /** A sound for something that happened: a message, an approval, a finished goal. */

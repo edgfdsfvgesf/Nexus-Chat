@@ -52,6 +52,7 @@ export function splash(note) {
   // Each dot of the orb covers a whole number of screen pixels, or they shimmer.
   const orb = makeOrb(Math.round((ORB * 2 * scale) / Math.max(2, Math.round(GRAIN * scale))));
   prepare("intro");
+  prepare("open");
   let sound = null;
   let leaving = false;
   let last = null;
