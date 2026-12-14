@@ -1,0 +1,118 @@
+# The macOS and Linux betas. Every run builds and starts them; they are only put
+# on a release when someone runs this by hand and names the release.
+name: beta builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Attach the files to this release, such as v0.4.0. Leave empty to only build.
+        required: false
+        default: ""
+  pull_request:
+    paths: ["crates/**", "ui/**", "Cargo.toml", "Cargo.lock", "scripts/smoke.sh", ".github/workflows/beta.yml"]
+  push:
+    branches: [main]
+    paths: ["crates/**", "ui/**", "Cargo.toml", "Cargo.lock", "scripts/smoke.sh", ".github/workflows/beta.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, os: macos-latest, target: aarch64-apple-darwin }
+          - { name: macos-x64, os: macos-15-intel, target: x86_64-apple-darwin }
+          # The oldest Ubuntu with the web view Tauri needs, so the result runs on newer ones.
+          - { name: linux-x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf libfuse2 xvfb dbus-x11 imagemagick
+
+      - name: Toolchain
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Build
+        uses: tauri-apps/tauri-action@v1
+        with:
+          projectPath: crates/nexus-app
+          args: --target ${{ matrix.target }}
+
+      - name: Gather the files
+        shell: bash
+        run: |
+          mkdir out
+          built=target/${{ matrix.target }}/release/bundle
+          if [ "$RUNNER_OS" = Linux ]; then
+            cp "$built"/appimage/*.AppImage out/Nexus-linux-x64.AppImage
+            cp "$built"/deb/*.deb out/Nexus-linux-x64.deb
+          else
+            cp "$built"/dmg/*.dmg out/Nexus-${{ matrix.name }}.dmg
+          fi
+
+      - name: Start the Linux packages
+        if: runner.os == 'Linux'
+        env:
+          # There is no graphics card here.
+          WEBKIT_DISABLE_COMPOSITING_MODE: "1"
+        run: |
+          dpkg-deb -f out/Nexus-linux-x64.deb Depends
+          sudo apt-get install -y ./out/Nexus-linux-x64.deb
+          chmod +x out/Nexus-linux-x64.AppImage
+          xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- sh -ec '
+            sh scripts/smoke.sh nexus smoke-deb.png
+            sh scripts/smoke.sh out/Nexus-linux-x64.AppImage smoke-appimage.png'
+
+      - name: Start the Mac app
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach out/Nexus-${{ matrix.name }}.dmg -nobrowse -mountpoint "$RUNNER_TEMP/disk"
+          cp -R "$RUNNER_TEMP/disk/Nexus.app" "$RUNNER_TEMP/"
+          hdiutil detach "$RUNNER_TEMP/disk"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Nexus.app"
+          sh scripts/smoke.sh "$RUNNER_TEMP/Nexus.app/Contents/MacOS/nexus" smoke.png
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.name }}
+          path: smoke*.png
+          if-no-files-found: ignore
+
+  attach:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.release != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{macos,linux}-*"
+          merge-multiple: true
+          path: files
+      - name: Add them to the release
+        working-directory: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          sha256sum Nexus-* > SHA256SUMS-beta.txt
+          gh release upload "$RELEASE" Nexus-* SHA256SUMS-beta.txt --clobber --repo "$GITHUB_REPOSITORY"
