@@ -2,6 +2,10 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-14: release 0.3.2
+- Version 0.3.2 carries the recorded sounds to installed copies.
+- The files are built with the release script's dry run, scanned for personal details, then published as scanned.
+
 ## 2026-12-14: recorded sounds
 - The computed tones sounded synthetic, so `tones.js` is gone. `ui/sounds/` holds eight short files made from Pixabay recordings: one kalimba note (retuned and played at other pitches), a mouse click and air swooshes. About 125 kB.
 - The start-up keeps its timing: air under the orb, five plucks while the dots gather, a chord as the mark settles. If the file is still loading at the first frame, it starts part way in to stay in step.

@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.3.2
 
 - New sounds, made from recordings of a kalimba, a mouse and moving air instead of computed tones.
 
