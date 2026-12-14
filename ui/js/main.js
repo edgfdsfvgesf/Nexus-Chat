@@ -222,9 +222,6 @@ async function start() {
   if (intro) history.replaceState(null, "", "/");
   try {
     await loadState();
-    if (intro && animated()) {
-      splash(() => (S.data.update.state === "installing" ? `Updating to ${S.data.update.version}…` : ""));
-    }
   } catch (error) {
     document.getElementById("app").replaceChildren(h("p", { class: "empty" }, error.message));
     return;
@@ -233,6 +230,10 @@ async function start() {
   const room = S.data.rooms.find((r) => r.id === last) ?? S.data.rooms[0];
   if (room) await loadRoom(room.id);
   app.render();
+  // In the same task as the first render, so the app never shows before it.
+  if (intro && animated()) {
+    splash(() => (S.data.update.state === "installing" ? `Updating to ${S.data.update.version}…` : ""));
+  }
   watchSliders();
   watchClicks();
   listen();

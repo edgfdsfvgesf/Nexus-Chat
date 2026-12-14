@@ -1,6 +1,6 @@
 # Nexus roadmap
 
-**Current focus:** 0.3.0 is out. Next: try the other AI apps.
+**Current focus:** 0.3.1 is out. Next: try the other AI apps.
 
 Read this at the start of every work session. Update it when a milestone finishes.
 
@@ -27,7 +27,7 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
   - Window, tray and single instance checked. The installer has been run, and signed updates were tested end to end against a local feed. Open: try autostart, shortcut, tray menu, notifications, file drop and saving a copy by hand.
 - [ ] **M9 Scripting.** `nexus-cli chats` and `say` work. Open: document the REST API.
 - [ ] **M10 Release.** Screenshots, privacy scan, checksums, code signing, tagged release.
-  - 0.3.0 is published with screenshots, video and checksums. Open: a code signing certificate, so Windows stops warning.
+  - 0.3.1 is published with screenshots, video and checksums. Open: a code signing certificate, so Windows stops warning.
 
 ## Later, only if wanted
 - Managed mode: Nexus starts a coding agent for each turn.

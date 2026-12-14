@@ -2,6 +2,14 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-13: start-up sound and a smoother start
+- Drawing the orb took 13 ms a frame. What does not change is now worked out once and the waves come from sum formulas, so no pixel needs a sine or a new array: 4 ms.
+- The clock starts after the app underneath is drawn and a slow frame holds it, not skips it. Dots fade at their threshold, each covers whole screen pixels, and the solid mark no longer sits 2 px off the dots.
+- Two sounds, `intro` and `open`. A skip before the mark forms fades the music.
+- Sounds no longer wait for a click where the web view already allows them.
+- Checked in headless Edge: no frame over 25 ms at 100 Hz (the old drawing had 10); with the CPU slowed four times the 95th percentile went from 70 ms to 20 ms. Both sounds fired, and frames were looked at.
+- Not covered: not heard or watched in the installed desktop app.
+
 ## 2026-12-13: release 0.3.0
 - Version 0.3.0 carries the sounds, waiting buttons and tidier styles to installed copies.
 - The files are built with the release script's dry run, scanned for personal details, then published as scanned.

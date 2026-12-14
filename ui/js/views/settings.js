@@ -184,7 +184,7 @@ const TABS = {
   Notifications: () => [
     heading("Sounds"),
     list(
-      toggle("Sounds", "Soft notes for messages, approvals and finished goals.", "notifications", "sounds"),
+      toggle("Sounds", "Soft notes at start-up and for messages, approvals and finished goals.", "notifications", "sounds"),
       volumeLine(),
       toggle("Click sounds", "A quiet tick on buttons and switches.", "notifications", "click_sounds")),
     heading("Tell me when"),

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.1
+
+- Start-up has sound, timed to the animation.
+- The start-up animation is smoother: far lighter to draw, dots fade in and out, and the mark settles without a jump.
+- Fixed: sounds stayed silent in the desktop app until the first click.
+
 ## 0.3.0
 
 - Sounds for your messages, replies, approvals, finished goals and an AI dropping out, with a volume setting. Optional click sounds.
