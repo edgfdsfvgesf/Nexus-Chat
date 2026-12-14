@@ -24,9 +24,11 @@
 
 // Adding an AI, editing it, and the screen that helps it connect.
 
-import { h, icon, copy, toast } from "../dom.js";
+import { h, icon, copy, toast, MAC, WINDOWS } from "../dom.js";
 import { S, api, attempt, post, put, del, agent, presence, loadState, app } from "../store.js";
 import { dialog, close, confirm } from "./overlays.js";
+
+const KEY_STORE = WINDOWS ? "Windows Credential Manager" : MAC ? "your Keychain" : "your system's keyring";
 
 const CLIENTS = [
   ["Claude Code", "coding-agent", "Claude"],
@@ -124,7 +126,7 @@ function modelFields(id, existing) {
     h("label", {}, "Model", h("span", { class: "with-button" }, model, find)),
     names,
     found,
-    h("p", { class: "hint" }, "The key is kept in Windows Credential Manager. Nexus asks before this AI first edits files in a chat."));
+    h("p", { class: "hint" }, `The key is kept in ${KEY_STORE}. Nexus asks before this AI first edits files in a chat.`));
   return {
     rows,
     use(address) { url.value = address; model.value = ""; names.replaceChildren(); found.textContent = ""; },

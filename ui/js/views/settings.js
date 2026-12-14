@@ -24,7 +24,7 @@
 
 // The settings page. Every control here changes something real.
 
-import { h, icon, toast, splitButton } from "../dom.js";
+import { h, icon, toast, splitButton, MAC, WINDOWS, CTRL } from "../dom.js";
 import { S, post, put, del, api, attempt, saveSettings, loadState, openRoom, THEME_ACCENT } from "../store.js";
 import { confirm } from "../components/overlays.js";
 import { chime } from "../sound.js";
@@ -33,6 +33,9 @@ import { agentList } from "./dashboard.js";
 
 let content = null;
 let search = null;
+
+/* What macOS calls the place the icon sits. */
+const TRAY = MAC ? "menu bar" : "tray";
 
 const value = (section, key) => S.data.settings[section][key];
 const change = (section, key, next) => saveSettings((s) => { s[section][key] = next; });
@@ -127,7 +130,8 @@ function tunnelLine() {
 function updateLine() {
   const update = S.data.update;
   const says = {
-    off: "Updates are handled by the desktop app.",
+    off: WINDOWS ? "Updates are handled by the desktop app."
+      : "This beta does not update itself. New versions are on the GitHub releases page.",
     checking: "Looking for a new version…",
     current: "You have the latest version.",
     available: `Version ${update.version} is ready to install.`,
@@ -157,10 +161,10 @@ function importChat() {
 
 const TABS = {
   General: () => [list(
-    toggle("Start with Windows", "Desktop app only.", "general", "autostart"),
-    toggle("Start in the tray", "Opens quietly. Click the tray icon to show it.", "general", "start_in_tray"),
+    toggle("Start at login", "Desktop app only.", "general", "autostart"),
+    toggle(`Start in the ${TRAY}`, `Opens quietly. The ${TRAY} icon shows it.`, "general", "start_in_tray"),
     toggle("Closing the window keeps Nexus running", "AIs stay connected in the background.", "general", "close_to_tray"),
-    toggle("Update automatically", "Desktop app only. Looks for a new version each time Nexus is opened.", "general", "auto_update"),
+    WINDOWS ? toggle("Update automatically", "Desktop app only. Looks for a new version each time Nexus is opened.", "general", "auto_update") : null,
     textbox("Default project folder", "Filled in for new chats.", "general", "default_folder", "Full path"))],
   Appearance: () => [list(
     themePicker(),
@@ -213,8 +217,8 @@ const TABS = {
       toggle("The goal is finished", null, "notifications", "done"),
       toggle("An AI drops out", null, "notifications", "dropped"))],
   Shortcuts: () => [list([
-    ["Search and commands", "Ctrl K"], ["New chat", "Ctrl N"], ["Bold, italic, code", "Ctrl B, I, E"], ["Show or hide Nexus (desktop app)", "Ctrl Alt N"],
-    ["Stop all AIs", "Ctrl ."], ["Send", "Enter"], ["New line", "Shift Enter"], ["Close a dialog", "Esc"],
+    ["Search and commands", `${CTRL} K`], ["New chat", `${CTRL} N`], ["Bold, italic, code", `${CTRL} B, I, E`],
+    ["Show or hide Nexus (desktop app)", MAC ? "Control Option N" : "Ctrl Alt N"], ["Stop all AIs", `${CTRL} .`], ["Send", "Enter"], ["New line", "Shift Enter"], ["Close a dialog", "Esc"],
   ].map(([label, keys]) => line(label, null, h("kbd", {}, keys))))],
   "Data & privacy": () => [list(
     line("Where your chats live", null, h("span", { class: "file-name", style: "overflow-wrap:anywhere" }, S.data.dataDir)),

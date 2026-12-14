@@ -28,6 +28,7 @@
 // skips it.
 
 import { chime, prepare } from "./sound.js";
+import { CTRL } from "./dom.js";
 import { ORB, makeOrb, particles, drawDots, drawMark, smooth, clamp } from "./orb.js";
 
 const GRAIN = 2; // size of one dot of the orb
@@ -43,7 +44,7 @@ const LINES = [
   "Warming up the room",
   "Making space at the table",
   "Type @ and a name to choose who answers",
-  "Ctrl K searches every chat",
+  `${CTRL} K searches every chat`,
   "Side by side keeps each answer private until you compare",
   "An AI asks you before anything risky",
   "Every AI in a chat can open the files you add",

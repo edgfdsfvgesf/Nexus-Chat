@@ -24,7 +24,7 @@
 
 // The window frame, sidebar, view switching and live updates.
 
-import { h, icon, toast } from "./dom.js";
+import { h, icon, toast, MAC, CTRL } from "./dom.js";
 import { S, app, post, go, openRoom, loadState, loadRoom } from "./store.js";
 import { mountChat, updateChat } from "./components/chat.js";
 import { mountPanel, updatePanel } from "./components/panel.js";
@@ -42,10 +42,12 @@ const titlebar = h("header", { class: "titlebar", "data-tauri-drag-region": true
 const side = h("nav", { class: "side", "aria-label": "Main" });
 const main = h("main", { class: "workspace" });
 document.getElementById("app").append(titlebar, h("div", { class: "body" }, side, main));
+// Room for the three buttons macOS draws over the desktop window.
+if (MAC && window.__TAURI__) titlebar.classList.add("traffic");
 
 function windowButtons() {
   const tauri = window.__TAURI__;
-  if (!tauri) return null;
+  if (!tauri || MAC) return null;
   const current = tauri.window.getCurrentWindow();
   const button = (name, label, action, cls) =>
     h("button", { class: cls, title: label, "aria-label": label, onclick: action }, icon(name, 13));
@@ -80,7 +82,7 @@ function drawFrame() {
     h("img", { class: "wordmark", src: "/brand/nexus-wordmark.svg", alt: "Nexus" }),
     h("img", { class: "wordmark-small", src: "/brand/nexus-mark.svg", alt: "Nexus" }),
     h("button", { class: "nav primary", title: "New chat", "aria-label": "New chat", onclick: () => go("new") }, icon("plus"), h("span", { class: "label" }, "New chat")),
-    nav("Search", "search", palette, false, h("kbd", {}, "Ctrl K")),
+    nav("Search", "search", palette, false, h("kbd", {}, `${CTRL} K`)),
     nav("Dashboard", "grid", () => go("dashboard"), S.view === "dashboard"),
     h("div", { class: "side-title" }, S.data.rooms.length ? "Recent" : ""),
     h("div", { class: "recents" }, S.data.rooms.slice(0, 30).map((room) => {
