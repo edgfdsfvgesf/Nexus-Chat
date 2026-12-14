@@ -23,7 +23,7 @@
 //                                 Put your AIs in the same room
 
 // The home page: the orb that gathers into the mark as you scroll, the tour of
-// the app and the copy button.
+// the app, and what a visitor who is not on Windows is offered.
 
 import { ORB, makeOrb, particles, drawDots, drawMark, smooth, clamp } from "./orb.js";
 
@@ -76,23 +76,23 @@ function hero() {
   function scrolled() {
     const travel = stage.offsetHeight - height;
     progress = travel > 0 ? clamp(-stage.getBoundingClientRect().top / travel) : 0;
-    const gone = smooth(0.02, 0.24, progress);
+    const gone = smooth(0.04, 0.34, progress);
     intro.style.opacity = 1 - gone;
     intro.style.transform = `translateY(${gone * -36}px)`;
     intro.style.visibility = gone === 1 ? "hidden" : "";
-    caption.style.opacity = smooth(0.74, 0.9, progress);
+    caption.style.opacity = smooth(0.7, 0.86, progress);
     if (still) draw();
   }
 
   function draw() {
     if (!orb) return;
     const from = rest();
-    const centred = smooth(0.04, 0.34, progress);
+    const centred = smooth(0.04, 0.44, progress);
     const x = from.x + (width / 2 - from.x) * centred;
     const y = from.y + (height / 2 - 30 - from.y) * centred;
     const size = from.size + (Math.min(from.size, height * 0.62) - from.size) * centred;
-    const gather = smooth(0.3, 0.7, progress);
-    const solid = smooth(0.7, 0.8, progress);
+    const gather = smooth(0.24, 0.7, progress);
+    const solid = smooth(0.7, 0.82, progress);
 
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, canvas.width, canvas.height);
@@ -159,9 +159,11 @@ function hero() {
 /* Tabs under a sliding highlight, as in the app. */
 function tour() {
   const tabs = [...document.querySelectorAll(".tabs button")];
-  const image = document.querySelector(".window img");
+  const link = document.querySelector(".shot");
+  const image = link.querySelector("img");
   const caption = document.querySelector(".window figcaption");
   const pill = document.createElement("i");
+  pill.setAttribute("aria-hidden", "true");
   document.querySelector(".tabs").prepend(pill);
 
   const slide = (tab) => {
@@ -176,17 +178,22 @@ function tour() {
     }
     slide(tab);
     document.getElementById("shot").setAttribute("aria-labelledby", tab.id);
-    image.src = `img/${tab.dataset.shot}.png`;
-    image.alt = tab.dataset.say;
-    caption.textContent = tab.dataset.say;
-    if (!still) image.animate([{ opacity: 0.2, filter: "blur(6px)" }, { opacity: 1, filter: "none" }], { duration: 320, easing: "ease-out" });
+    image.src = link.href = `img/${tab.dataset.shot}.png`;
+    image.alt = caption.textContent = tab.dataset.say;
+    image.style.setProperty("--focus", tab.dataset.focus);
+    // Fade in once the picture is there, however long it takes to arrive.
+    if (!still) image.decode().catch(() => {}).then(() => {
+      image.animate([{ opacity: 0.2, filter: "blur(6px)" }, { opacity: 1, filter: "none" }], { duration: 320, easing: "ease-out" });
+    });
   };
   tabs.forEach((tab, i) => {
+    tab.tabIndex = i ? -1 : 0;
     tab.addEventListener("click", () => choose(tab));
     tab.addEventListener("keydown", (event) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!step) return;
-      const next = tabs[(i + step + tabs.length) % tabs.length];
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      const next = tabs[(to + tabs.length) % tabs.length];
       next.focus();
       choose(next);
     });
@@ -194,25 +201,54 @@ function tour() {
   const place = () => slide(tabs.find((tab) => tab.getAttribute("aria-selected") === "true"));
   addEventListener("resize", place);
   document.fonts.ready.then(place);
-  tabs.forEach((tab, i) => { tab.tabIndex = i ? -1 : 0; });
 
-  // A large, still piece of the orb lies behind the window.
+  // The other pictures are fetched ahead once the page is up, so a tab never
+  // shows an empty frame.
+  addEventListener("load", () => {
+    for (const tab of tabs.slice(1)) new Image().src = `img/${tab.dataset.shot}.png`;
+  });
+
+  // A large, still piece of the orb lies behind the window, in fine grain.
   const field = document.querySelector(".field");
-  const picture = makeOrb(150)(2.2, 1.3);
+  const picture = makeOrb(420)(2.2, 1.3);
   field.width = field.height = picture.width;
   field.getContext("2d").drawImage(picture, 0, 0);
 }
 
-function copyButtons() {
-  for (const button of document.querySelectorAll("[data-copy]")) {
+/* The installer only runs on Windows, so elsewhere the main button hands the
+   visitor the address to open on their PC. */
+function elsewhere() {
+  if (/Windows/.test(navigator.userAgent)) return;
+  for (const link of document.querySelectorAll("[data-download]")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = link.className;
+    button.textContent = "Copy link for your PC";
     button.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(button.parentElement.querySelector("code").textContent);
-      button.textContent = "Copied";
-      setTimeout(() => { button.textContent = "Copy"; }, 1600);
+      const address = location.origin + location.pathname;
+      try {
+        await navigator.clipboard.writeText(address);
+        button.textContent = "Link copied";
+      } catch {
+        button.textContent = address;
+      }
+      setTimeout(() => { button.textContent = "Copy link for your PC"; }, 2400);
     });
+    link.replaceWith(button);
   }
+  const fine = document.querySelector(".intro [data-fine]");
+  fine.textContent = fine.textContent.replace(", for Windows 10 and 11.", ". It installs on a Windows 10 or 11 PC.");
 }
 
+/* The top bar draws its edge once the page has moved under it. */
+function topBar() {
+  const bar = document.querySelector(".top");
+  const update = () => bar.classList.toggle("under", scrollY > 8);
+  addEventListener("scroll", update, { passive: true });
+  update();
+}
+
+topBar();
+elsewhere();
 hero();
 tour();
-copyButtons();

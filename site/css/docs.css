@@ -26,36 +26,53 @@
 
 /* The documentation page: a list of sections beside the text. */
 
-.docs { max-width: calc(var(--wide) + 40px); margin: 0 auto; padding: 96px 20px 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 64px; align-items: start; }
-.toc { position: sticky; top: 90px; }
-.toc input { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; color: var(--ink); font: 14px var(--sans); padding: 9px 12px; margin-bottom: 14px; }
+.docs { max-width: calc(var(--wide) + 40px); margin: 0 auto; padding: 96px 20px 0; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-areas: "toc title" "toc page"; column-gap: 64px; align-items: start; }
+.title { grid-area: title; }
+.title h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 750; letter-spacing: -.03em; }
+.title .lead { margin: 8px 0 0; }
+
+.toc { grid-area: toc; position: sticky; top: 88px; max-height: calc(100vh - 104px); overflow-y: auto; }
+.toc input { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-control); color: var(--ink); font: 14px var(--sans); padding: 8px 12px; min-height: 40px; }
 .toc input:focus { border-color: var(--line-strong); }
-.toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.toc a { display: block; padding: 6px 12px; border-radius: 8px; color: var(--soft); text-decoration: none; font-size: 14.5px; transition: background-color .18s, color .18s; }
+/* The list scrolls by itself, which would cut off a ring drawn outside. */
+.toc :focus-visible { outline-offset: -2px; }
+.toc .count { margin: 8px 12px 0; color: var(--faint); font-size: 13px; }
+.toc .count:empty { display: none; }
+.toc summary { display: none; }
+.toc ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 2px; }
+.toc a { display: block; padding: 6px 12px; border-radius: var(--r-control); color: var(--soft); text-decoration: none; font-size: 14.5px; transition: background-color .18s, color .18s; }
 .toc a:hover { color: var(--ink); }
 .toc a[aria-current] { background: var(--panel); color: var(--ink); }
 
-.page { max-width: 760px; }
-.page h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 750; letter-spacing: -.03em; }
-.page section { padding-top: 56px; scroll-margin-top: 40px; }
+.page { grid-area: page; max-width: 760px; min-width: 0; }
+.page section { padding-top: 56px; scroll-margin-top: 32px; }
 .page section[hidden], .toc li[hidden] { display: none; }
 .page h2 { font-size: 30px; margin-bottom: 16px; }
-.page h3 { margin: 30px 0 8px; }
+.page h3 { margin: 32px 0 8px; scroll-margin-top: 88px; }
 .page p, .page li { color: var(--soft); }
-.page p { margin-bottom: 14px; }
-.page ul, .page ol { padding-left: 22px; margin: 0 0 16px; }
-.page li { margin-bottom: 6px; }
-.page b { color: var(--ink); font-weight: 600; }
-.page pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 13px/1.65 var(--mono); margin: 0 0 16px; color: var(--ink); }
+.page p { margin-bottom: 16px; }
+.page ul, .page ol { padding-left: 24px; margin: 0 0 16px; }
+.page li { margin-bottom: 8px; }
+.page li::marker { color: var(--faint); font-variant-numeric: normal; }
+.page pre { margin: 0 0 16px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .page code { font: .9em var(--mono); color: var(--ink); overflow-wrap: anywhere; }
 .page pre code { font: inherit; overflow-wrap: normal; }
-.page table { margin: 0 0 18px; }
+.page table { margin: 0 0 16px; }
 .page th code, .page td code { white-space: nowrap; }
-kbd { font: 13px var(--sans); border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 8px; color: var(--ink); }
+kbd { font: 13px var(--sans); border: 1px solid var(--line-strong); border-radius: var(--r-control); padding: 2px 8px; color: var(--ink); white-space: nowrap; }
 .top a[aria-current="page"] { color: var(--ink) !important; }
+::highlight(found) { background: #4a3d86; color: #fff; }
+
+/* A command that can be run as it stands gets a button. */
+.command { position: relative; }
+.command pre { padding-right: 88px; }
+.command button { position: absolute; top: 8px; right: 8px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--ground); color: var(--ink); font: 500 13px var(--sans); cursor: pointer; }
+.command button:hover { border-color: var(--ink); }
 
 @media (max-width: 900px) {
-  .docs { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .toc { position: static; }
-  .toc ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .docs { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "toc" "page"; }
+  .toc { position: static; max-height: none; margin-top: 24px; }
+  .toc summary { display: block; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-control); cursor: pointer; font-size: 15px; }
+  .toc ul { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+  .page section { padding-top: 48px; scroll-margin-top: 56px; }
 }

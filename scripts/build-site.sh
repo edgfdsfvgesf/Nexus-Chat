@@ -36,7 +36,7 @@ mkdir -p "$out/img" "$out/js" "$out/media"
 cp -r site/. "$out/"
 cp ui/js/orb.js "$out/js/"
 cp ui/brand/nexus-mark.svg ui/brand/nexus-wordmark.svg ui/brand/favicon.ico "$out/img/"
-cp media/imgs/room.png media/imgs/record.png media/imgs/browser.png media/imgs/approval.png "$out/img/"
+cp media/imgs/*.png "$out/img/"
 
 # The numbers on the page are the published release's, never an unreleased one.
 version=""

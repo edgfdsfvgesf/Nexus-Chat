@@ -2,6 +2,15 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-14: website critique and fixes
+- Every page was reviewed as a first-time visitor. The app was three screens of animation down, the home page offered to copy a command with a placeholder token, and phones got unreadable screenshots and a Windows installer.
+- The orb now gathers in under one screen of scrolling. A button jumps to the app. Phones see a cropped part of each screenshot, and visitors not on Windows copy the address for their PC.
+- New screenshots without a stray mouse cursor, taken from the running app with scripted replies, and a separate cover for the video.
+- Documentation: title before the section list, which folds on a phone; search highlights matches and `/` focuses it; copy buttons only on commands that run as written.
+- Also: solid top bar, dark form controls and scrollbars, two corner sizes and an 8 point spacing step, a not-found page, link previews on both pages.
+- Checked in headless Edge from 360 to 1440 wide, with reduced motion, keyboard, search, copy and tabs; no console errors or sideways scrolling.
+- Not covered: other browsers and real phones.
+
 ## 2026-12-14: release 0.3.2
 - Version 0.3.2 carries the recorded sounds to installed copies.
 - The files are built with the release script's dry run, scanned for personal details, then published as scanned.

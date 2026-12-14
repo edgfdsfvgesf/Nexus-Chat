@@ -25,8 +25,9 @@
 */
 
 /* The app's own colours. The only strong colour on the page comes from the orb
-   and the pictures. */
+   and the pictures. Space is in steps of 8, corners come in two sizes. */
 :root {
+  color-scheme: dark;
   --ground: #0a0a0b;
   --panel: #141416;
   --line: #27272b;
@@ -39,6 +40,8 @@
   --sans: "Schibsted Grotesk", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
   --wide: 1180px;
+  --r-control: 8px;
+  --r-box: 12px;
 }
 
 * { box-sizing: border-box; }
@@ -49,41 +52,49 @@ html { scroll-behavior: smooth; }
 }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 img, video, canvas { max-width: 100%; display: block; }
+::selection { background: #3d3468; color: #fff; }
 a { color: inherit; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: var(--r-control); }
 h1, h2, h3 { line-height: 1.08; letter-spacing: -.022em; margin: 0; text-wrap: balance; }
 h2 { font-size: clamp(30px, 4.2vw, 46px); font-weight: 700; }
 h3 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
 p { margin: 0; text-wrap: pretty; }
+b { font-weight: 600; color: var(--ink); }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-box); padding: 16px; font: 13.5px/1.6 var(--mono); color: var(--ink); overflow-x: auto; }
+
+.skip { position: absolute; left: 16px; top: -64px; z-index: 30; padding: 8px 16px; border-radius: var(--r-control); background: var(--ink); color: var(--ground); font-weight: 650; }
+.skip:focus { top: 16px; }
 
 /* Top bar */
-.top { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(20px, calc((100% - var(--wide)) / 2)); background: rgba(10, 10, 11, .86); backdrop-filter: blur(10px); }
+.top { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px max(20px, calc((100% - var(--wide)) / 2)); background: var(--ground); border-bottom: 1px solid transparent; transition: border-color .18s; }
+.top.under { border-bottom-color: var(--line); }
 .brand { flex: none; }
 .brand img { height: 22px; }
-.top nav { display: flex; align-items: center; gap: 26px; font-size: 15px; }
+.top nav { display: flex; align-items: center; gap: 24px; font-size: 15px; }
 .top nav a:not(.button) { color: var(--soft); text-decoration: none; }
 .top nav a:not(.button):hover { color: var(--ink); }
 
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 22px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: var(--ground); font-weight: 650; font-size: 15.5px; text-decoration: none; transition: background-color .18s, border-color .18s, transform .12s; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: var(--r-control); border: 1px solid var(--ink); background: var(--ink); color: var(--ground); font: 650 15.5px var(--sans); text-decoration: none; cursor: pointer; transition: background-color .18s, border-color .18s, transform .12s; }
 .button:hover { background: #fff; }
 .button:active { transform: scale(.97); }
 .button.quiet { background: transparent; color: var(--ink); border-color: var(--line-strong); }
 .button.quiet:hover { border-color: var(--ink); background: transparent; }
-.button.small { min-height: 34px; padding: 0 14px; font-size: 14px; }
+.button.small { min-height: 32px; padding: 0 16px; font-size: 14px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .fine { color: var(--faint); font-size: 14px; }
 
-/* The first screen: it stays put while the scroll turns the orb into the mark. */
-.stage { height: 300vh; }
+/* The first screen: it stays put while the scroll turns the orb into the mark.
+   Under one screen of scrolling, so the app is never far away. */
+.stage { height: 190vh; }
 .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 #orb { position: absolute; inset: 0; width: 100%; height: 100%; }
-.intro { position: absolute; left: max(20px, calc((100% - var(--wide)) / 2)); top: 50%; translate: 0 -50%; width: min(560px, calc(50% - 20px)); display: grid; gap: 22px; }
+.intro { position: absolute; left: max(20px, calc((100% - var(--wide)) / 2)); top: 50%; translate: 0 -50%; width: min(560px, 50% - 8px); display: grid; gap: 24px; }
 .intro h1 { font-size: clamp(42px, 6.4vw, 84px); font-weight: 750; letter-spacing: -.035em; line-height: 1; }
 .intro > p:not(.fine) { color: var(--soft); font-size: 18.5px; max-width: 46ch; }
-.gathered { position: absolute; left: 20px; right: 20px; top: calc(50% + 150px); text-align: center; font-size: clamp(19px, 2.6vw, 28px); font-weight: 600; letter-spacing: -.015em; opacity: 0; }
+.gathered { position: absolute; left: 20px; right: 20px; top: calc(50% + 152px); text-align: center; font-size: clamp(19px, 2.6vw, 28px); font-weight: 600; letter-spacing: -.015em; opacity: 0; }
 @media (max-width: 900px) {
-  .intro { top: auto; bottom: 24px; translate: none; gap: 14px; width: calc(100% - 40px); }
+  .intro { top: auto; bottom: 24px; translate: none; gap: 16px; width: calc(100% - 40px); }
   .intro h1 { font-size: clamp(34px, 10vw, 52px); }
   .intro > p:not(.fine) { font-size: 16px; }
 }
@@ -98,63 +109,66 @@ p { margin: 0; text-wrap: pretty; }
 }
 
 /* Sections */
-.band { max-width: calc(var(--wide) + 40px); margin: 0 auto; padding: 108px 20px 0; }
-.band > h2 { margin-bottom: 14px; }
-.lead { color: var(--soft); max-width: 62ch; margin-bottom: 30px; }
+.band { max-width: calc(var(--wide) + 40px); margin: 0 auto; padding: 96px 20px 0; scroll-margin-top: 16px; }
+.band > h2 { margin-bottom: 16px; }
+.lead { color: var(--soft); max-width: 62ch; margin-bottom: 32px; }
+.tour { padding-top: 72px; }
 
 /* The tour */
-.tabs { position: relative; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
-.tabs i { position: absolute; left: 0; top: 0; border-radius: 8px; background: #26262b; transition: transform .34s cubic-bezier(.22, 1, .36, 1), width .34s cubic-bezier(.22, 1, .36, 1); }
-.tabs button { position: relative; z-index: 1; border: 0; background: none; color: var(--soft); font: 500 14.5px var(--sans); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
-.tabs button[aria-selected="true"] { color: var(--ink); }
-.window { position: relative; margin: 0; padding: 6% 6% 20px; border-radius: 18px; overflow: hidden; background: #0d0c14; isolation: isolate; }
-.window .field { position: absolute; z-index: -1; width: 125%; max-width: none; left: -12%; top: -55%; image-rendering: pixelated; opacity: .85; }
-.window img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line-strong); box-shadow: 0 30px 70px rgba(0, 0, 0, .55); }
-.window figcaption { margin-top: 16px; text-align: center; font-size: 15px; color: var(--ink); background: rgba(10, 10, 11, .78); border-radius: 8px; padding: 6px 12px; width: fit-content; margin-inline: auto; }
+.tabs { position: relative; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-box); margin-bottom: 16px; }
+.tabs i { position: absolute; left: 0; top: 0; border-radius: var(--r-control); background: #26262b; transition: transform .34s cubic-bezier(.22, 1, .36, 1), width .34s cubic-bezier(.22, 1, .36, 1); }
+.tabs button { position: relative; z-index: 1; border: 0; background: none; color: var(--soft); font: 500 14.5px var(--sans); padding: 8px 16px; min-height: 40px; border-radius: var(--r-control); cursor: pointer; transition: color .18s; }
+.tabs button:hover, .tabs button[aria-selected="true"] { color: var(--ink); }
+.window { position: relative; margin: 0; padding: 48px 48px 16px; border-radius: var(--r-box); overflow: hidden; background: #0d0c14; isolation: isolate; }
+.window .field { position: absolute; z-index: -1; width: 125%; max-width: none; left: -12%; top: -55%; opacity: .6; }
+.shot { display: block; border-radius: var(--r-control); border: 1px solid var(--line-strong); overflow: hidden; box-shadow: 0 30px 70px rgba(0, 0, 0, .55); }
+.shot img { width: 100%; height: auto; }
+.window figcaption { margin: 16px auto 0; width: fit-content; max-width: 62ch; text-align: center; font-size: 15px; color: var(--ink); background: rgba(10, 10, 11, .84); border-radius: var(--r-control); padding: 8px 16px; }
 
-.film video { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); background: #000; margin-top: 16px; }
+.film video { width: 100%; height: auto; border-radius: var(--r-box); border: 1px solid var(--line); background: #000; }
 
 /* Three steps, numbered because they happen in order. */
-.steps { list-style: none; margin: 34px 0 0; padding: 0; counter-reset: step; }
-.steps li { counter-increment: step; display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; padding: 26px 0; border-top: 1px solid var(--line); }
-.steps li::before { content: counter(step); grid-row: span 3; font-size: 44px; font-weight: 750; line-height: 1; color: var(--violet); }
+.steps { list-style: none; margin: 32px 0 0; padding: 0; counter-reset: step; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 16px; padding: 24px 0; border-top: 1px solid var(--line); }
+.steps li::before { content: counter(step); grid-row: span 3; font-size: 32px; font-weight: 750; line-height: 1; color: var(--faint); }
 .steps p { color: var(--soft); max-width: 66ch; margin-top: 8px; }
-.code { position: relative; margin-top: 16px; min-width: 0; }
-.code pre { margin: 0; padding: 16px 84px 16px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; font: 13.5px/1.6 var(--mono); }
-.code button { position: absolute; top: 10px; right: 10px; border: 1px solid var(--line-strong); background: var(--ground); color: var(--ink); font: 500 13px var(--sans); border-radius: 7px; padding: 5px 12px; cursor: pointer; }
-.code button:hover { border-color: var(--ink); }
+.steps pre { margin: 16px 0 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; margin: 34px 0 0; }
-.features div { border-top: 1px solid var(--line); padding: 22px 0 26px; }
-.features dt { font-weight: 650; font-size: 19px; margin-bottom: 6px; }
-.features dd { margin: 0; color: var(--soft); }
+.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; margin: 32px 0 0; }
+.features div { border-top: 1px solid var(--line); padding: 24px 0; }
+.features dt { font-weight: 650; font-size: 19px; margin-bottom: 8px; }
+.features dd { margin: 0; color: var(--soft); max-width: 52ch; }
 
-.tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 28px; }
+.tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 32px; }
 table { width: 100%; border-collapse: collapse; font-size: 15.5px; align-self: start; }
-caption { text-align: left; font-weight: 650; font-size: 19px; padding-bottom: 10px; }
-th, td { text-align: left; padding: 12px 10px 12px 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400; color: var(--soft); }
+caption { text-align: left; font-weight: 650; font-size: 19px; padding-bottom: 8px; }
+th, td { text-align: left; padding: 12px 12px 12px 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400; color: var(--soft); }
 thead th { font-size: 13px; color: var(--faint); }
 tbody th { color: var(--ink); }
 td.yes { color: var(--mint); }
-.note { margin-top: 22px; color: var(--soft); max-width: 70ch; }
+.note { margin-top: 24px; color: var(--soft); max-width: 70ch; }
 
-.get { display: grid; justify-items: center; gap: 16px; text-align: center; padding-top: 150px; }
+.get { display: grid; justify-items: center; gap: 16px; text-align: center; padding-top: 144px; }
 .get p:not(.fine) { color: var(--soft); max-width: 52ch; }
 .get .actions { justify-content: center; margin-top: 8px; }
 
-footer { max-width: calc(var(--wide) + 40px); margin: 140px auto 0; padding: 28px 20px 40px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: var(--faint); font-size: 14px; }
-footer a { margin-left: 18px; }
+footer { max-width: calc(var(--wide) + 40px); margin: 144px auto 0; padding: 32px 20px 40px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; color: var(--faint); font-size: 14px; }
+footer a { display: inline-block; margin-left: 16px; padding: 4px 0; }
 footer p:last-child a:first-child { margin-left: 0; }
 
 @media (max-width: 760px) {
-  .top nav { gap: 14px; }
+  .top nav { gap: 16px; }
   .top nav a[href$="#platforms"], .top nav a[href*="github"] { display: none; }
   .tabs { display: grid; grid-template-columns: 1fr 1fr; }
-  .code pre { padding-right: 16px; }
-  .code button { position: static; margin-top: 8px; }
   .features, .tables { grid-template-columns: minmax(0, 1fr); }
-  .steps li { grid-template-columns: 40px minmax(0, 1fr); }
-  .steps li::before { font-size: 30px; }
-  .band { padding-top: 76px; }
-  .window { padding: 4% 4% 14px; }
+  .steps li { grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; }
+  .steps li::before { font-size: 24px; }
+  .band { padding-top: 72px; }
+  .get { padding-top: 96px; }
+  footer { margin-top: 96px; }
+  .actions { flex-direction: column; align-items: stretch; }
+  .window { padding: 16px 16px 12px; }
+  /* A 16:9 window is unreadable at this width, so show the part that matters;
+     a tap opens the whole picture. */
+  .shot img { aspect-ratio: 4 / 5; object-fit: cover; object-position: var(--focus, 34%) top; }
 }

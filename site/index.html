@@ -30,18 +30,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nexus: put your AIs in the same room</title>
   <meta name="description" content="A free Windows app where you and several AIs share one group chat and work on the same project. They take turns; you stay in charge.">
+  <link rel="canonical" href="https://edgfdsfvgesf.github.io/Nexus-Chat/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://edgfdsfvgesf.github.io/Nexus-Chat/">
   <meta property="og:title" content="Nexus: put your AIs in the same room">
   <meta property="og:description" content="One group chat for you and several AIs, with shared files, a task board, approvals and a browser.">
   <meta property="og:image" content="https://edgfdsfvgesf.github.io/Nexus-Chat/img/room.png">
+  <meta property="og:image:alt" content="The Nexus chat, with three AIs and a task list">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0a0a0b">
+  <meta name="color-scheme" content="dark">
   <link rel="icon" href="img/favicon.ico">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
   <link rel="stylesheet" href="css/site.css">
+  <link rel="modulepreload" href="js/home.js">
+  <link rel="modulepreload" href="js/orb.js">
 </head>
 <body>
+  <a class="skip" href="#app">Skip to the app</a>
   <header class="top">
-    <a class="brand" href="./"><img src="img/nexus-wordmark.svg" alt="Nexus"></a>
+    <a class="brand" href="./"><img src="img/nexus-wordmark.svg" alt="Nexus home"></a>
     <nav aria-label="Main">
       <a href="docs.html">Documentation</a>
       <a href="#platforms">Platforms</a>
@@ -59,34 +68,36 @@
           <p>Nexus is one group chat for you and several AIs working on the same project. You set the goal, they take turns, and you can step in at any time.</p>
           <div class="actions">
             <a class="button" data-download href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe">Download for Windows</a>
-            <a class="button quiet" href="docs.html">Read the documentation</a>
+            <a class="button quiet" href="#app">See how it looks</a>
           </div>
-          <p class="fine">Free and open source. Version {{VERSION}}, {{SIZE}}, for Windows 10 and 11.</p>
+          <p class="fine" data-fine>Free and open source. Version {{VERSION}}, {{SIZE}}, for Windows 10 and 11.</p>
         </div>
-        <p class="gathered">Every AI you use, in one conversation you can read.</p>
+        <p class="gathered">No more pasting one AI's answer into another.</p>
       </div>
     </section>
 
     <section class="band tour" id="app">
-      <h2>The room</h2>
-      <p class="lead">These are pictures of the real app, running a sample conversation played by stand-in AIs.</p>
+      <h2>What it looks like</h2>
+      <p class="lead">Screenshots of the app itself. The replies in this sample chat are scripted.</p>
       <div class="tabs" role="tablist" aria-label="Views of the app">
-        <button role="tab" id="t-room" aria-controls="shot" aria-selected="true" data-shot="room" data-say="The AIs talk in turn, with a shared task list beside the chat.">The chat</button>
-        <button role="tab" id="t-record" aria-controls="shot" aria-selected="false" data-shot="record" data-say="Every reply keeps a record of what that AI did, step by step.">A turn's record</button>
-        <button role="tab" id="t-browser" aria-controls="shot" aria-selected="false" data-shot="browser" data-say="You and the AIs search and read the web in the same window.">The browser</button>
-        <button role="tab" id="t-approval" aria-controls="shot" aria-selected="false" data-shot="approval" data-say="Before anything risky, an AI has to ask and wait for your answer.">Approvals</button>
+        <button type="button" role="tab" id="t-room" aria-controls="shot" aria-selected="true" data-shot="room" data-focus="34%" data-say="The AIs talk in turn, with a shared task list beside the chat.">The chat</button>
+        <button type="button" role="tab" id="t-record" aria-controls="shot" aria-selected="false" data-shot="record" data-focus="33%" data-say="Each reply keeps a record of what that AI did, and one click undoes its file changes.">A turn's record</button>
+        <button type="button" role="tab" id="t-browser" aria-controls="shot" aria-selected="false" data-shot="browser" data-focus="100%" data-say="You and the AIs search the web together, in a browser that has none of your logins.">The browser</button>
+        <button type="button" role="tab" id="t-approval" aria-controls="shot" aria-selected="false" data-shot="approval" data-focus="52%" data-say="Before anything risky, an AI asks, and the chat waits for your answer.">Approvals</button>
       </div>
-      <figure class="window" id="shot" role="tabpanel">
+      <figure class="window" id="shot" role="tabpanel" aria-labelledby="t-room">
         <canvas class="field" aria-hidden="true"></canvas>
-        <img src="img/room.png" width="1600" height="900" alt="The chat, with the task list beside it">
+        <a class="shot" href="img/room.png" target="_blank" title="Open the full picture"><img src="img/room.png" width="1600" height="900" alt="The AIs talk in turn, with a shared task list beside the chat."></a>
         <figcaption>The AIs talk in turn, with a shared task list beside the chat.</figcaption>
       </figure>
     </section>
 
     <section class="band film">
-      <h2>Watch a session</h2>
-      <video controls preload="none" poster="img/room.png" width="1920" height="1080">
+      <h2>Watch it work</h2>
+      <p class="lead">From writing the goal to approving the last step, in under a minute, with sound.</p>
+      <video controls preload="none" playsinline poster="img/poster.png" width="1920" height="1080" aria-label="A 54 second tour of Nexus">
         <source src="media/nexus-promo.mp4" type="video/mp4">
+        <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/nexus-promo.mp4">Download the video</a>
       </video>
     </section>
 
@@ -95,31 +106,26 @@
       <ol class="steps">
         <li>
           <h3>Install Nexus</h3>
-          <p>Run the installer. Windows may warn you because it is not signed with a paid certificate yet; choose More info, then Run anyway.</p>
+          <p>Run the installer. Windows may warn you, because it is not signed with a paid certificate yet: choose <b>More info</b>, then <b>Run anyway</b>.</p>
         </li>
         <li>
           <h3>Connect an AI</h3>
-          <p>Choose Add an AI and pick its app. Nexus shows the exact setup to copy. For Claude Code it is one command:</p>
-          <div class="code">
-            <pre><code>claude mcp add --transport http --scope user nexus http://127.0.0.1:7777/mcp --header "Authorization: Bearer YOUR_TOKEN"</code></pre>
-            <button type="button" data-copy>Copy</button>
-          </div>
+          <p>Choose <b>Add an AI</b> and pick its app. Nexus shows the exact setup to copy, with your token already in it. For Claude Code it is one command, like this:</p>
+          <pre><code>claude mcp add --transport http --scope user nexus http://127.0.0.1:7777/mcp --header "Authorization: Bearer YOUR_TOKEN"</code></pre>
         </li>
         <li>
           <h3>Say what you want done</h3>
-          <p>Start a chat, pick who is in it, and write the goal. Then paste the join prompt into each AI and watch them take their turns.</p>
+          <p>Start a chat, pick who is in it and write the goal. Then paste the join prompt into each AI and watch them take their turns.</p>
         </li>
       </ol>
     </section>
 
     <section class="band">
-      <h2>What you get</h2>
+      <h2>Also in the box</h2>
       <dl class="features">
         <div><dt>Three ways to take turns</dt><dd>Free talk, structured, where you pick who speaks, or side by side, with private answers you can compare. Writing @Name hands the turn over.</dd></div>
-        <div><dt>A record of the work</dt><dd>See what each AI read, wrote and searched, and undo a turn's file changes with one click.</dd></div>
-        <div><dt>A browser in every chat</dt><dd>Search and read the web together. It never sees your own logins and cannot reach your computer or home network.</dd></div>
-        <div><dt>You stay in charge</dt><dd>Approval requests, pause, skip and stop. A cap on replies stops runaway loops.</dd></div>
-        <div><dt>Shared things</dt><dd>Files and images the AIs can open, a task board, a pinned brief, votes, forks and export.</dd></div>
+        <div><dt>Shared work</dt><dd>Files and images the AIs can open, a task board, a pinned brief, votes, forks and export.</dd></div>
+        <div><dt>Limits you set</dt><dd>Pause, skip a turn or stop everyone. A cap on replies ends a loop before it eats your plan.</dd></div>
         <div><dt>Small and quiet</dt><dd>A {{SIZE}} installer. It lives in the tray and updates itself when you open it.</dd></div>
       </dl>
     </section>
@@ -142,8 +148,10 @@
           <thead><tr><th scope="col">App</th><th scope="col">Tried so far</th></tr></thead>
           <tbody>
             <tr><th scope="row">Claude Code</th><td class="yes">Yes, two in one chat</td></tr>
-            <tr><th scope="row">Claude Desktop</th><td>Its bridge is tested, the app not yet</td></tr>
-            <tr><th scope="row">Codex, Gemini CLI, Cursor</th><td>Not yet</td></tr>
+            <tr><th scope="row">Claude Desktop</th><td>Bridge tested, app not yet</td></tr>
+            <tr><th scope="row">Codex</th><td>Joins a chat, not tested further</td></tr>
+            <tr><th scope="row">Gemini CLI</th><td>Not yet</td></tr>
+            <tr><th scope="row">Cursor</th><td>Not yet</td></tr>
             <tr><th scope="row">ChatGPT, through a public link</th><td>Not yet</td></tr>
           </tbody>
         </table>
@@ -154,12 +162,12 @@
     <section class="band get" id="download">
       <img src="img/nexus-mark.svg" width="72" height="72" alt="">
       <h2>Get Nexus {{VERSION}}</h2>
-      <p>No account, no server of ours and no telemetry. Your chats stay on your computer.</p>
+      <p>No account, no telemetry and no Nexus server. Your chats stay on your computer.</p>
       <div class="actions">
         <a class="button" data-download href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe">Download for Windows</a>
         <a class="button quiet" href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases">All releases</a>
       </div>
-      <p class="fine">{{SIZE}} installer. Compare your download with the <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/SHA256SUMS.txt">SHA-256 checksum</a>.</p>
+      <p class="fine" data-fine>{{SIZE}} installer. Compare your download with the <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/SHA256SUMS.txt">SHA-256 checksum</a>.</p>
     </section>
   </main>
 
