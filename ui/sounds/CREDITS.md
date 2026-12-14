@@ -1,14 +1,23 @@
 # Sounds
 
-These are made from recordings on Pixabay and are used under the
-[Pixabay Content License](https://pixabay.com/service/license-summary/), not
-the MIT licence that covers the code. They were trimmed, filtered, tuned and
-layered for Nexus.
+None of these are covered by the MIT licence that covers the code.
+
+## Start-up
+
+`intro` and `open` were generated with [ElevenLabs](https://elevenlabs.io)
+sound effects, then trimmed, levelled and layered for Nexus. Credit:
+elevenlabs.io.
+
+## Everything else
+
+Made from recordings on Pixabay, used under the
+[Pixabay Content License](https://pixabay.com/service/license-summary/). They
+were trimmed, filtered and tuned for Nexus.
 
 | Recording | By | Used in |
 |---|---|---|
-| [Kalimba G4](https://pixabay.com/sound-effects/id-47324/) | freesound_community | `reply`, `approval`, `done`, `dropped`, `intro` |
-| [Air Swoosh](https://pixabay.com/sound-effects/id-352049/) | Universfield | `intro` |
-| [Swoosh 010](https://pixabay.com/sound-effects/id-352856/) | Universfield | `open` |
-| [Fast Swoosh](https://pixabay.com/sound-effects/id-383967/) | Universfield | `send` |
-| [Mouse Click SFX](https://pixabay.com/sound-effects/id-376869/) | DRAGON-STUDIO | `click` |
+| [Clicking interface select](https://pixabay.com/sound-effects/id-201946/) | amaze98 | `click` |
+| [App interface click 2](https://pixabay.com/sound-effects/id-476372/) | u_o8xh7gwsrj | `send` |
+| [Happy pop 3](https://pixabay.com/sound-effects/id-185288/) | floraphonic | `reply` |
+| [Notification 1](https://pixabay.com/sound-effects/id-269296/) | Pixabay user 47313572 | `approval` |
+| [Kalimba G4](https://pixabay.com/sound-effects/id-47324/) | freesound_community | `done`, `dropped` |

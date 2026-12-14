@@ -49,6 +49,16 @@ pub enum Kind {
     #[default]
     CodingAgent,
     ChatApp,
+    /// A local or hosted model that Nexus runs itself.
+    Model,
+}
+
+/// Where a model that Nexus runs is served. Its key is not kept here.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModelLink {
+    /// Base of an OpenAI-compatible API, such as `http://localhost:11434/v1`.
+    pub url: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +78,9 @@ pub struct Agent {
     pub id: String,
     pub name: String,
     pub color: String,
+    /// A small picture the human chose, as a `data:` address. Empty for none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub picture: String,
     #[serde(default)]
     pub kind: Kind,
     /// Which program it runs in, for display only.
@@ -78,6 +91,9 @@ pub struct Agent {
     /// Standing instructions given to this AI when it joins.
     #[serde(default)]
     pub persona: String,
+    /// Set when `kind` is [`Kind::Model`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<ModelLink>,
     /// Secret that identifies this AI on the MCP endpoint.
     pub token: String,
 }
@@ -130,6 +146,9 @@ pub enum Card {
         answer: Option<bool>,
         /// A file outside the project to share once allowed.
         share_path: Option<String>,
+        /// Allowing this lets the author edit project files in this chat.
+        #[serde(default)]
+        grants_edits: bool,
     },
     Vote {
         question: String,
@@ -248,6 +267,9 @@ pub struct Room {
     /// Stored separately in an append-only log.
     #[serde(skip)]
     pub messages: Vec<Message>,
+    /// AIs run by Nexus that the human has let edit this project.
+    #[serde(default)]
+    pub editors: Vec<String>,
 }
 
 impl Room {

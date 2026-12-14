@@ -17,6 +17,7 @@ axum = "0.8.9"
 base64 = "0.23.1"
 futures-util = "0.3"
 include_dir = "0.7.4"
+keyring = "4"
 nexus-core = { path = "../nexus-core" }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "native-tls", "system-proxy"] }
 rmcp = { version = "=3.13.0", default-features = false, features = ["server", "macros", "transport-streamable-http-server"] }

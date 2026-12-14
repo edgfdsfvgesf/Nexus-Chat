@@ -80,4 +80,5 @@ button.btn[aria-busy="true"], button.icon-btn[aria-busy="true"] { position: rela
 
 /* Start-up */
 .splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 8px; background: #0a0a0b; cursor: pointer; }
-.splash p { min-height: 20px; color: #83838c; font-size: 12.5px; }
+.splash p { min-height: 20px; color: #b6b6bd; font-size: 13.5px; }
+.splash small { min-height: 18px; color: #83838c; font-size: 12px; }

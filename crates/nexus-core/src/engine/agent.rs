@@ -428,6 +428,7 @@ impl Nexus {
             "Share a file from outside the project, or one that may hold secrets",
             path,
             Some(path.to_owned()),
+            false,
         )
     }
 
@@ -629,6 +630,7 @@ impl Nexus {
         action: &str,
         detail: &str,
         share_path: Option<String>,
+        grants_edits: bool,
     ) -> Result<String> {
         let room = self.resolve(agent, None)?;
         self.need_floor(agent, &room)?;
@@ -643,6 +645,7 @@ impl Nexus {
                     detail: detail.into(),
                     answer: None,
                     share_path,
+                    grants_edits,
                 }),
                 ..Default::default()
             },
@@ -659,6 +662,53 @@ impl Nexus {
     }
 
     pub fn request_approval(&mut self, agent: &str, action: &str, detail: &str) -> Result<String> {
-        self.ask(agent, action, detail, None)
+        self.ask(agent, action, detail, None, false)
+    }
+
+    /// The chat where this AI is expected to act now.
+    pub fn turn_of(&self, agent: &str) -> Option<String> {
+        let id = self.current_room(agent)?;
+        let data = self.rooms.get(&id)?;
+        let turn = &data.turn;
+        if turn.stopped || turn.asleep || turn.paused {
+            return None;
+        }
+        let mine = turn.floor.as_deref() == Some(agent)
+            || (data.mode == Mode::Side && turn.side_owed.iter().any(|a| a == agent));
+        mine.then_some(id)
+    }
+
+    /// Keeps a turn from timing out while a model is still thinking.
+    pub fn still_here(&mut self, agent: &str) {
+        let now = self.now();
+        self.presence.entry(agent.into()).or_default().last_seen = now;
+    }
+
+    /// Says why a model could not take its turn, and moves on.
+    pub fn model_failed(&mut self, agent: &str, reason: &str) -> Result<()> {
+        let room = self.resolve(agent, None)?;
+        let name = self.agent(agent)?.name.clone();
+        self.note(&room, format!("{name} could not reply: {reason}"))?;
+        self.pass(agent)?;
+        Ok(())
+    }
+
+    /// Whether an AI that Nexus runs may change files in its chat's project.
+    pub fn may_edit(&self, agent: &str) -> Result<bool> {
+        let room = self.resolve(agent, None)?;
+        Ok(self.room(&room)?.editors.iter().any(|e| e == agent))
+    }
+
+    /// Asks the human once per chat before an AI that Nexus runs edits files.
+    pub fn request_editing(&mut self, agent: &str, first: &str) -> Result<()> {
+        let detail = format!("First change: {first}. You can undo any turn's changes.");
+        self.ask(
+            agent,
+            "Edit files in the project folder",
+            &detail,
+            None,
+            true,
+        )?;
+        Ok(())
     }
 }

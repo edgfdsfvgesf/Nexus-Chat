@@ -30,6 +30,7 @@ pub mod bridge;
 mod browser;
 mod connect;
 mod mcp;
+mod models;
 mod tools;
 mod tunnel;
 mod update;
@@ -162,6 +163,8 @@ pub async fn start(root: PathBuf, port: Option<u16>) -> anyhow::Result<Running> 
             tracing::error!(%error, "the server stopped");
         }
     });
+
+    tokio::spawn(models::run(hub.clone()));
 
     let ticking = hub.clone();
     tokio::spawn(async move {

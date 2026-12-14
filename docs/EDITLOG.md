@@ -2,6 +2,20 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-14: local and API models, pictures, Markdown, fallback instruction
+- `nexus-hub/src/models/` takes turns for models that have no app of their own, through the OpenAI chat API. They get the MCP tools that make sense, the chat's browser, and `nexus-core/src/project.rs`: list, read, search, write and edit inside the project folder, never credential files or `.git`, with one approval per chat before the first edit. Keys go to Windows Credential Manager (`keyring`), only travel over https or to loopback, and are dropped when the address changes. Redirects are off so a key cannot be forwarded.
+- A picture per AI, cut to 128 px in the interface and checked by the core. Markdown rewritten, still building nodes only. A chat with no goal gets an opening note, and an AI with no instructions gets a default.
+- Removing an AI now withdraws the approval it was waiting on.
+- Checked: tests with a stand-in model server for the ask, write, reply path and an unreachable server; the same flow and the new fields walked in headless Edge.
+- Not covered: no real model server or paid API has been called.
+
+## 2026-12-14: new logo, start-up, sounds and themes
+- The mark and wordmark are traced from the new artwork. The start-up breaks the mark into two halves that lock together, with a rotating line under it.
+- Sounds: four ElevenLabs takes layered into `intro` and `open`, four Pixabay recordings for click, send, reply and approval. See `ui/sounds/CREDITS.md`.
+- Liquid glass rebuilt (`glass.css`, `glass.js`: a displacement lens on the floating pieces). Ten more themes in `themes.css`, credited in `THIRD_PARTY.md`.
+- Checked in headless Edge: splash frames, every theme, logo against the artwork, all sounds decode. Sounds judged by measurement and spectrograms, not by ear.
+- Not covered: the promo video still shows the old logo.
+
 ## 2026-12-14: website critique and fixes
 - Every page was reviewed as a first-time visitor. The app was three screens of animation down, the home page offered to copy a command with a placeholder token, and phones got unreadable screenshots and a Windows installer.
 - The orb now gathers in under one screen of scrolling. A button jumps to the app. Phones see a cropped part of each screenshot, and visitors not on Windows copy the address for their PC.

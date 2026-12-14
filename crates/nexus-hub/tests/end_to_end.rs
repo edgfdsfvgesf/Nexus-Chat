@@ -25,7 +25,7 @@
 //! A real hub on a free port, driven over HTTP the way AI apps drive it.
 
 use nexus_core::engine::{AgentSpec, NewRoom};
-use nexus_core::model::Agent;
+use nexus_core::model::{Agent, Card, Kind, Message, ModelLink};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -277,4 +277,151 @@ async fn the_stdio_bridge_reaches_the_hub() {
     .unwrap();
     assert_eq!(lines[0]["id"], 1);
     assert!(lines[1]["result"]["tools"].is_array(), "{}", lines[1]);
+}
+
+/// A stand-in for Ollama and friends: asks to write a file, then reports it.
+async fn pretend_model() -> String {
+    use axum::{routing::post, Json, Router};
+    async fn complete(Json(body): Json<Value>) -> Json<Value> {
+        let done = body["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["role"] == "tool");
+        let message = if done {
+            json!({ "role": "assistant", "content": "I wrote **page.html**." })
+        } else {
+            let arguments = json!({ "path": "page.html", "content": "<h1>Hi</h1>" });
+            json!({ "role": "assistant", "content": null, "tool_calls": [{
+                "id": "a",
+                "type": "function",
+                "function": { "name": "write_project_file", "arguments": arguments.to_string() },
+            }] })
+        };
+        Json(json!({ "choices": [{ "message": message }] }))
+    }
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let address = format!("http://{}/v1", listener.local_addr().unwrap());
+    let app = Router::new().route("/v1/chat/completions", post(complete));
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    address
+}
+
+fn local_model(s: &Server, url: &str) -> Agent {
+    s.running.hub.with(|n| {
+        n.add_agent(AgentSpec {
+            name: "Local".into(),
+            kind: Kind::Model,
+            model: Some(ModelLink {
+                url: url.into(),
+                name: "pretend".into(),
+            }),
+            ..Default::default()
+        })
+        .unwrap()
+    })
+}
+
+/// Waits for something to appear in a chat.
+async fn seen<T>(s: &Server, room: &str, find: impl Fn(&[Message]) -> Option<T>) -> T {
+    for _ in 0..300 {
+        let found = s
+            .running
+            .hub
+            .with(|n| find(&n.room(room).unwrap().messages));
+        if let Some(found) = found {
+            return found;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let messages = s
+        .running
+        .hub
+        .with(|n| n.room(room).unwrap().messages.clone());
+    panic!("it never happened: {messages:#?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_local_model_takes_its_turn_and_asks_before_editing() {
+    let s = server(&[]).await;
+    let model = local_model(&s, &pretend_model().await);
+    let project = s.home.join("project");
+    std::fs::create_dir_all(&project).unwrap();
+    let room = s.running.hub.with(|n| {
+        n.create_room(NewRoom {
+            members: vec![model.id.clone()],
+            goal: "Make a page".into(),
+            folder: Some(project.to_string_lossy().into_owned()),
+            ..Default::default()
+        })
+        .unwrap()
+    });
+
+    let request = seen(&s, &room, |messages| {
+        messages
+            .iter()
+            .find(|m| matches!(m.card, Some(Card::Approval { .. })))
+            .map(|m| m.id)
+    })
+    .await;
+    assert!(!project.join("page.html").exists(), "written before asking");
+    s.running
+        .hub
+        .with(|n| n.answer_approval(&room, request, true))
+        .unwrap();
+
+    seen(&s, &room, |messages| {
+        messages
+            .iter()
+            .any(|m| m.author == model.id && m.text.starts_with("I wrote"))
+            .then_some(())
+    })
+    .await;
+    assert_eq!(
+        std::fs::read_to_string(project.join("page.html")).unwrap(),
+        "<h1>Hi</h1>"
+    );
+    seen(&s, &room, |messages| {
+        messages
+            .iter()
+            .any(|m| matches!(m.card, Some(Card::Changes { .. })))
+            .then_some(())
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_model_that_cannot_be_reached_is_skipped_with_a_reason() {
+    let s = server(&[]).await;
+    // Nothing listens on port 9, the discard service.
+    let model = local_model(&s, "http://127.0.0.1:9/v1");
+    let room = s.running.hub.with(|n| {
+        n.create_room(NewRoom {
+            members: vec![model.id.clone()],
+            goal: "Say hello".into(),
+            ..Default::default()
+        })
+        .unwrap()
+    });
+    seen(&s, &room, |messages| {
+        messages
+            .iter()
+            .any(|m| m.text.starts_with("Local could not reply"))
+            .then_some(())
+    })
+    .await;
+    // It does not keep trying, and filling the chat, until someone writes.
+    tokio::time::sleep(Duration::from_secs(8)).await;
+    let failures = seen(&s, &room, |messages| {
+        Some(
+            messages
+                .iter()
+                .filter(|m| m.text.starts_with("Local could not reply"))
+                .count(),
+        )
+    })
+    .await;
+    assert_eq!(failures, 1);
 }

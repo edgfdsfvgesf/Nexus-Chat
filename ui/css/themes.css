@@ -1,0 +1,237 @@
+/*
+ _____                                                                  _____
+( ___ )                                                                ( ___ )
+ |   |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|   |
+ |   |      ***** *     **                                              |   |
+ |   |   ******  **    **** *                                           |   |
+ |   |  **   *  * **    ****                                            |   |
+ |   | *    *  *  **    * *                                             |   |
+ |   |     *  *    **   *           ***    ***  **   ****       ****    |   |
+ |   |    ** **    **   *    ***   * ***  **** * **    ***  *  * **** * |   |
+ |   |    ** **     **  *   * ***     *** *****  **     ****  **  ****  |   |
+ |   |    ** **     **  *  *   ***     ***  **   **      **  ****       |   |
+ |   |    ** **      ** * **    ***     ***      **      **    ***      |   |
+ |   |    ** **      ** * ********     * ***     **      **      ***    |   |
+ |   |    *  **       *** *******     *   ***    **      **        ***  |   |
+ |   |       *        *** **         *     ***   **      **   ****  **  |   |
+ |   |   ****          ** ****    * *       *** * ******* ** * **** *   |   |
+ |   |  *  *****           ******* *         ***   *****   **   ****    |   |
+ |   | *     **             *****                                       |   |
+ |   | *                                                                |   |
+ |   |  **                                                              |   |
+ |___|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|___|
+(_____)                                                                (_____)
+                                Put your AIs in the same room
+*/
+
+/* Well-loved palettes from the editor world. THIRD_PARTY.md names their authors.
+   A block applies to any element carrying the theme's name, so Settings can
+   show each one in miniature. */
+
+[data-theme="mocha"] {
+  color-scheme: dark;
+  --bg: #1e1e2e;
+  --side: #181825;
+  --surface: #262637;
+  --raised: #313244;
+  --line: #313244;
+  --line-strong: #45475a;
+  --ink: #cdd6f4;
+  --muted: #bac2de;
+  --faint: #8b90a8;
+  --theme-accent: #cba6f7;
+  --on-accent: #1e1e2e;
+  --mint: #a6e3a1;
+  --teal: #94e2d5;
+  --amber: #f9e2af;
+  --coral: #f38ba8;
+  --accent: var(--theme-accent);
+}
+
+[data-theme="dracula"] {
+  color-scheme: dark;
+  --bg: #282a36;
+  --side: #21222c;
+  --surface: #2f3140;
+  --raised: #3a3c4e;
+  --line: #3a3c4e;
+  --line-strong: #52556c;
+  --ink: #f8f8f2;
+  --muted: #d0d0dc;
+  --faint: #9097bd;
+  --theme-accent: #bd93f9;
+  --on-accent: #21222c;
+  --mint: #50fa7b;
+  --teal: #8be9fd;
+  --amber: #f1fa8c;
+  --coral: #ff6e6e;
+  --accent: var(--theme-accent);
+}
+
+[data-theme="nord"] {
+  color-scheme: dark;
+  --bg: #2e3440;
+  --side: #2a303c;
+  --surface: #353c4a;
+  --raised: #3f4758;
+  --line: #3f4758;
+  --line-strong: #4c566a;
+  --ink: #eceff4;
+  --muted: #d8dee9;
+  --faint: #97a2b8;
+  --theme-accent: #88c0d0;
+  --on-accent: #2e3440;
+  --mint: #a3be8c;
+  --teal: #8fbcbb;
+  --amber: #ebcb8b;
+  --coral: #d8848c;
+  --accent: var(--theme-accent);
+}
+
+[data-theme="tokyo"] {
+  color-scheme: dark;
+  --bg: #1a1b26;
+  --side: #16161e;
+  --surface: #1f2335;
+  --raised: #292e42;
+  --line: #292e42;
+  --line-strong: #3b4261;
+  --ink: #c0caf5;
+  --muted: #a9b1d6;
+  --faint: #7b82a8;
+  --theme-accent: #7aa2f7;
+  --on-accent: #16161e;
+  --mint: #9ece6a;
+  --teal: #73daca;
+  --amber: #e0af68;
+  --coral: #f7768e;
+  --accent: var(--theme-accent);
+}
+
+[data-theme="gruvbox"] {
+  color-scheme: dark;
+  --bg: #282828;
+  --side: #1d2021;
+  --surface: #32302f;
+  --raised: #3c3836;
+  --line: #3c3836;
+  --line-strong: #504945;
+  --ink: #ebdbb2;
+  --muted: #d5c4a1;
+  --faint: #a89984;
+  --theme-accent: #fabd2f;
+  --on-accent: #282828;
+  --mint: #b8bb26;
+  --teal: #8ec07c;
+  --amber: #fe8019;
+  --coral: #fb4934;
+  --accent: var(--theme-accent);
+}
+
+[data-theme="rose"] {
+  color-scheme: dark;
+  --bg: #191724;
+  --side: #14121f;
+  --surface: #1f1d2e;
+  --raised: #26233a;
+  --line: #26233a;
+  --line-strong: #403d52;
+  --ink: #e0def4;
+  --muted: #c5c2dd;
+  --faint: #908caa;
+  --theme-accent: #ebbcba;
+  --on-accent: #191724;
+  --mint: #9ccfd8;
+  --teal: #9ccfd8;
+  --amber: #f6c177;
+  --coral: #eb6f92;
+  --accent: var(--theme-accent);
+}
+
+[data-theme="onedark"] {
+  color-scheme: dark;
+  --bg: #282c34;
+  --side: #21252b;
+  --surface: #2d323c;
+  --raised: #353b45;
+  --line: #353b45;
+  --line-strong: #4b5263;
+  --ink: #dce0e8;
+  --muted: #abb2bf;
+  --faint: #868d9b;
+  --theme-accent: #61afef;
+  --on-accent: #21252b;
+  --mint: #98c379;
+  --teal: #56b6c2;
+  --amber: #e5c07b;
+  --coral: #e06c75;
+  --accent: var(--theme-accent);
+}
+
+[data-theme="latte"] {
+  color-scheme: light;
+  --bg: #eff1f5;
+  --side: #e6e9ef;
+  --surface: #f8f9fc;
+  --raised: #dfe3ea;
+  --line: #dce0e8;
+  --line-strong: #bcc0cc;
+  --ink: #4c4f69;
+  --muted: #5c5f77;
+  --faint: #6c6f85;
+  --theme-accent: #8839ef;
+  --on-accent: #ffffff;
+  --mint: #327f22;
+  --teal: #107379;
+  --amber: #9a5f00;
+  --coral: #c30f36;
+  --accent: var(--theme-accent);
+  --hover: rgba(0, 0, 0, .055);
+}
+
+[data-theme="solarized"] {
+  color-scheme: light;
+  --bg: #fdf6e3;
+  --side: #eee8d5;
+  --surface: #f6efdc;
+  --raised: #ebe4cd;
+  --line: #e5ddc5;
+  --line-strong: #d0c7aa;
+  --ink: #073642;
+  --muted: #45606a;
+  --faint: #586e75;
+  --theme-accent: #1d6fa8;
+  --on-accent: #fdf6e3;
+  --mint: #5f7000;
+  --teal: #1f7a73;
+  --amber: #8a6800;
+  --coral: #c42b28;
+  --accent: var(--theme-accent);
+  --hover: rgba(0, 0, 0, .055);
+}
+
+[data-theme="github"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --side: #f6f8fa;
+  --surface: #f6f8fa;
+  --raised: #eaeef2;
+  --line: #d8dee4;
+  --line-strong: #c2cad3;
+  --ink: #1f2328;
+  --muted: #424a53;
+  --faint: #636c76;
+  --theme-accent: #0969da;
+  --on-accent: #ffffff;
+  --mint: #1a7f37;
+  --teal: #0f766e;
+  --amber: #8a5c00;
+  --coral: #cf222e;
+  --accent: var(--theme-accent);
+  --hover: rgba(0, 0, 0, .055);
+}
+
+/* Light themes: silver art and pastel names need weight to stay readable. */
+:root[data-scheme="light"] :is(.side .wordmark, .side .wordmark-small, .titlebar img) { filter: brightness(.42) contrast(1.15); }
+:root[data-scheme="light"] :is(.avatar, .mention, .who) { color: color-mix(in srgb, var(--c, var(--accent)) 52%, #000); }
+:root[data-scheme="light"] :is(.panel, .browser) { box-shadow: none; }

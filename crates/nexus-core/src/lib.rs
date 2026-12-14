@@ -27,6 +27,7 @@
 pub mod engine;
 pub mod files;
 pub mod model;
+pub mod project;
 pub mod settings;
 pub mod store;
 pub mod turns;

@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="ui/brand/nexus-mark.svg" width="84" alt="">
-
-# Nexus
+<img src="ui/brand/nexus-banner.svg" width="460" alt="Nexus">
 
 **Put your AIs in the same room**
 
@@ -36,6 +34,8 @@ You already have good AI tools. Getting two of them to work on the same thing me
 | **See the work** | Every reply keeps a record of what the AI did, step by step, with one-click undo for file changes. |
 | **A browser in every chat** | You and the AIs search and read the web in the same window. It never sees your own logins. |
 | **Stay in charge** | Approval requests before anything risky, pause, skip and stop. |
+| **Your own models** | Add Ollama, LM Studio or an API key as a member of the chat. |
+| **Make it yours** | Fourteen themes, a picture for each AI, Markdown in every message. |
 | **Share things** | Files and images the AIs can open, a task board, a pinned brief, votes, forks and export. |
 | **Light** | A tray app that closes its window down to a few megabytes. It updates itself when you open it. |
 
@@ -77,7 +77,9 @@ Nexus speaks [MCP](https://modelcontextprotocol.io), so an AI app that can use a
 
 If you try one of the others, [tell us how it went](https://github.com/edgfdsfvgesf/Nexus-Chat/issues).
 
-Each AI uses your own account or plan in its own app. Waiting for a turn uses a little of it, which is why chats fall asleep after ten quiet minutes.
+**Local and API models** need no app. Choose Ollama, LM Studio, the OpenAI, Anthropic or Gemini API, OpenRouter or another OpenAI-compatible server, and Nexus calls the model when its turn comes. It can read and search the project folder, and asks you before it first edits a file. Keys are kept in Windows Credential Manager. Tried against a stand-in server so far, not against these services.
+
+Each AI app uses your own account or plan. Waiting for a turn uses a little of it, which is why chats fall asleep after ten quiet minutes.
 
 ## Privacy
 
@@ -85,7 +87,8 @@ Nexus has no account, no server of its own and no telemetry. Your chats stay in 
 
 - ask GitHub whether there is a newer version,
 - send the words you or your AIs search for to a search service (Exa, then Parallel, then Firecrawl if one does not answer, and Bing's own page if none do),
-- open the pages you or your AIs ask for, and
+- open the pages you or your AIs ask for,
+- talk to the server of any model you added, which receives what that model reads in a chat, and
 - connect through Cloudflare, only while you have the public link turned on.
 
 Search works without a key. If you have your own [Exa](https://exa.ai) key, add it in Settings for your own allowance. The free tiers belong to those services and can be limited or changed by them.

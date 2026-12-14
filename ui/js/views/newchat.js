@@ -71,7 +71,7 @@ export function mountNewChat() {
     members: new Set(S.data.agents.map((a) => a.id)),
   };
   const goal = h("textarea", {
-    placeholder: "What should the team do?", "aria-label": "Goal", value: form.goal,
+    placeholder: "What should the team do? Leave empty and they will ask.", "aria-label": "Goal", value: form.goal,
     oninput: () => { form.goal = goal.value; },
     onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) start(); },
   });

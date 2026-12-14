@@ -26,8 +26,8 @@
 
 use super::{members, Event, Nexus};
 use crate::model::{
-    Agent, Card, FileMeta, Kind, Message, Mode, Role, Room, Task, TaskState, TurnState, HUMAN,
-    SYSTEM,
+    Agent, Card, FileMeta, Kind, Message, Mode, ModelLink, Role, Room, Task, TaskState, TurnState,
+    HUMAN, SYSTEM,
 };
 use crate::settings::Settings;
 use crate::{files, random_hex, turns, workspace, Error, Result};
@@ -53,6 +53,9 @@ pub struct AgentSpec {
     pub client: String,
     pub role: Role,
     pub persona: String,
+    /// Left out to keep the picture there is; empty to take it away.
+    pub picture: Option<String>,
+    pub model: Option<ModelLink>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -64,6 +67,53 @@ pub enum Control {
     Skip,
     Give { agent: String },
     Mode { mode: Mode },
+}
+
+/// Said once in a chat that was started without a goal. Both the human and the
+/// AIs read it.
+const NO_GOAL: &str = "No goal was given yet. This is a Nexus group chat: the human and the AIs \
+in it work on a project together, taking turns. AIs, take one short turn each. Say in a sentence who \
+you are and what you are good at. If there is a project folder, look through it first and suggest two \
+or three things worth doing. Ask the human what they want, and change nothing until they answer. If \
+another AI has already asked, pass your turn.";
+
+fn check_model(kind: Kind, model: Option<ModelLink>) -> Result<Option<ModelLink>> {
+    if kind != Kind::Model {
+        return Ok(None);
+    }
+    let link = model.unwrap_or_default();
+    let url = link.url.trim().trim_end_matches('/').to_owned();
+    let name = link.name.trim().to_owned();
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err(Error::Invalid(
+            "the server address must start with http:// or https://".into(),
+        ));
+    }
+    if name.is_empty() {
+        return Err(Error::Invalid("choose a model".into()));
+    }
+    Ok(Some(ModelLink { url, name }))
+}
+
+/// Enough for a 128 pixel square, and small enough to send with every state.
+const PICTURE_LIMIT: usize = 96 * 1024;
+
+/// Only an inline bitmap gets through: nothing that could run, or be fetched.
+fn check_picture(picture: String) -> Result<String> {
+    if picture.is_empty() {
+        return Ok(picture);
+    }
+    let data = ["png", "jpeg", "webp"]
+        .iter()
+        .find_map(|kind| picture.strip_prefix(&format!("data:image/{kind};base64,")));
+    let plain = data.is_some_and(|d| {
+        d.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
+    });
+    if !plain || picture.len() > PICTURE_LIMIT {
+        return Err(Error::Invalid("that picture cannot be used".into()));
+    }
+    Ok(picture)
 }
 
 const COLORS: [&str; 6] = [
@@ -110,14 +160,31 @@ impl Nexus {
                 ..Default::default()
             },
             messages: Vec::new(),
+            editors: Vec::new(),
         };
         self.rooms.insert(id.clone(), room);
         self.save(&id)?;
         self.emit(Event::Rooms);
-        if !goal.is_empty() {
+        if goal.is_empty() {
+            self.open_without_goal(&id)?;
+        } else {
             self.human_post(&id, goal, None, Vec::new())?;
         }
         Ok(id)
+    }
+
+    /// With no goal the AIs would sit in silence, not knowing where they are.
+    /// Nexus says so in the chat and gives each of them a turn to ask.
+    fn open_without_goal(&mut self, room: &str) -> Result<()> {
+        self.note(room, NO_GOAL)?;
+        let now = self.now();
+        let data = self
+            .rooms
+            .get_mut(room)
+            .ok_or_else(|| Error::NotFound(format!("chat {room}")))?;
+        let list = members(&data.members.clone(), &self.agents, &self.presence, now);
+        turns::human_spoke(data, &list, "", now);
+        self.save(room)
     }
 
     /// A message from the human always interrupts whoever is talking.
@@ -222,6 +289,7 @@ impl Nexus {
         let Some(Card::Approval {
             answer: None,
             share_path,
+            grants_edits,
             ..
         }) = message.card.clone()
         else {
@@ -236,6 +304,12 @@ impl Nexus {
             let bytes = fs::read(&path)?;
             let meta = self.add_file(room, &path, &author, &bytes)?;
             self.note(room, format!("Shared {} as file {}.", meta.name, meta.id))?;
+        }
+        if allow && grants_edits {
+            let editors = &mut self.room_mut(room)?.editors;
+            if !editors.contains(&author) {
+                editors.push(author.clone());
+            }
         }
         let verdict = if allow { "approved" } else { "declined" };
         self.note(room, format!("The human {verdict} the request in #{id}."))?;
@@ -442,10 +516,12 @@ impl Nexus {
             id: random_hex(4),
             name,
             color,
+            picture: check_picture(spec.picture.unwrap_or_default())?,
             kind: spec.kind,
             client: spec.client,
             role: spec.role,
             persona: spec.persona,
+            model: check_model(spec.kind, spec.model)?,
             token: new_token(),
         };
         self.agents.push(agent.clone());
@@ -455,7 +531,12 @@ impl Nexus {
 
     pub fn update_agent(&mut self, id: &str, spec: AgentSpec) -> Result<()> {
         let name = self.check_name(&spec.name, Some(id))?;
+        let picture = spec.picture.map(check_picture).transpose()?;
+        let model = check_model(spec.kind, spec.model)?;
         let agent = self.agent_mut(id)?;
+        if let Some(picture) = picture {
+            agent.picture = picture;
+        }
         agent.name = name;
         if !spec.color.is_empty() {
             agent.color = spec.color;
@@ -464,6 +545,7 @@ impl Nexus {
         agent.client = spec.client;
         agent.role = spec.role;
         agent.persona = spec.persona;
+        agent.model = model;
         self.save_agents()
     }
 
@@ -473,6 +555,15 @@ impl Nexus {
         for room in ids {
             if !self.room(&room)?.members.iter().any(|m| m == id) {
                 continue;
+            }
+            let data = self.room(&room)?;
+            let asked = data
+                .turn
+                .waiting
+                .filter(|m| data.message(*m).is_some_and(|m| m.author == id));
+            if let Some(request) = asked {
+                // Nobody is left to act on it, and the chat must not sit waiting.
+                self.answer_approval(&room, request, false)?;
             }
             if self.room(&room)?.turn.floor.as_deref() == Some(id) {
                 self.drop_floor(&room)?;

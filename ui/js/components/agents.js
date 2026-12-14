@@ -38,6 +38,100 @@ const CLIENTS = [
   ["Other", "coding-agent", "Helper"],
 ];
 
+/* Models Nexus runs itself: preset, name in the chat, server address. */
+const MODELS = [
+  ["Ollama", "Local", "http://localhost:11434/v1"],
+  ["LM Studio", "Local", "http://localhost:1234/v1"],
+  ["OpenAI API", "GPT", "https://api.openai.com/v1"],
+  ["Anthropic API", "Claude", "https://api.anthropic.com/v1"],
+  ["Gemini API", "Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"],
+  ["OpenRouter", "Router", "https://openrouter.ai/api/v1"],
+  ["Other model server", "Model", ""],
+];
+
+const SIDE = 128;
+
+/* The middle square of a chosen image, shrunk to the size avatars need. */
+async function shrink(file) {
+  const image = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = SIDE;
+  const side = Math.min(image.width, image.height);
+  const context = canvas.getContext("2d");
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, SIDE, SIDE);
+  return canvas.toDataURL("image/webp", 0.9);
+}
+
+/* The picture row of the form. `value()` is what to save. */
+function pictureField(initial, letter) {
+  let picture = initial;
+  const preview = h("span", { class: "avatar large" });
+  const choose = h("button", { class: "btn", type: "button", onclick: () => file.click() }, "Choose picture");
+  const remove = h("button", { class: "btn", type: "button", onclick: () => { picture = ""; show(); } }, "Remove picture");
+  const show = () => {
+    preview.replaceChildren(picture ? h("img", { src: picture, alt: "" }) : letter());
+    remove.hidden = !picture;
+  };
+  const file = h("input", {
+    type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", hidden: true,
+    onchange: async () => {
+      const [chosen] = file.files;
+      file.value = "";
+      if (!chosen) return;
+      try {
+        picture = await shrink(chosen);
+        show();
+      } catch {
+        toast("That file is not a picture Nexus can read.");
+      }
+    },
+  });
+  show();
+  return { row: h("div", { class: "picture-field" }, preview, choose, remove, file), value: () => picture, refresh: show };
+}
+
+/* The rows for a model: where it is, its key, and which one to use. */
+function modelFields(id, existing) {
+  const url = h("input", { type: "url", value: existing?.model?.url ?? "", placeholder: "http://localhost:11434/v1", spellcheck: "false" });
+  const key = h("input", {
+    type: "password", autocomplete: "off",
+    placeholder: existing?.has_key ? "Saved. Type to replace it" : "Leave empty for a local server",
+  });
+  const names = h("datalist", { id: "model-names" });
+  const model = h("input", { type: "text", value: existing?.model?.name ?? "", spellcheck: "false" });
+  model.setAttribute("list", "model-names");
+  const found = h("p", { class: "hint" });
+  const find = h("button", {
+    class: "btn", type: "button",
+    onclick: async () => {
+      found.textContent = "Looking";
+      try {
+        const reply = await api("POST", "/models", { url: url.value, key: key.value || null, agent: id ?? null });
+        names.replaceChildren(...reply.models.map((m) => h("option", { value: m })));
+        if (!model.value && reply.models.length === 1) model.value = reply.models[0];
+        found.textContent = reply.models.length
+          ? `${reply.models.length} found. Pick one from the Model box.`
+          : "The server offered no models.";
+      } catch (failure) {
+        found.textContent = `${failure.message}. You can still type the model name.`;
+      }
+    },
+  }, "Find models");
+  const rows = h("div", { class: "form" },
+    h("label", {}, "Server address", url),
+    h("label", {}, "API key", key),
+    h("label", {}, "Model", h("span", { class: "with-button" }, model, find)),
+    names,
+    found,
+    h("p", { class: "hint" }, "The key is kept in Windows Credential Manager. Nexus asks before this AI first edits files in a chat."));
+  return {
+    rows,
+    use(address) { url.value = address; model.value = ""; names.replaceChildren(); found.textContent = ""; },
+    value: () => ({ model: { url: url.value, name: model.value }, key: key.value || null }),
+  };
+}
+
 const ROLES = [["participant", "Takes turns"], ["moderator", "Speaks first"], ["lurker", "Only when @mentioned"]];
 
 function freeName(base) {
@@ -50,27 +144,40 @@ function freeName(base) {
 /** Add a new AI, or edit `id`. */
 export function editAgent(id, onAdded) {
   const existing = id ? agent(id) : null;
-  const name = h("input", { type: "text", value: existing?.name ?? freeName(CLIENTS[0][2]), maxlength: 32 });
+  const name = h("input", { type: "text", value: existing?.name ?? freeName(CLIENTS[0][2]), maxlength: 32, oninput: () => picture.refresh() });
+  const link = modelFields(id, existing);
+  const preset = () => MODELS.find((m) => m[0] === client.value);
   const client = h("select", {
-    value: existing?.client ?? CLIENTS[0][0],
     onchange: () => {
-      if (!existing) name.value = freeName(CLIENTS.find((c) => c[0] === client.value)[2]);
+      link.rows.hidden = !preset();
+      if (preset()) link.use(preset()[2]);
+      if (!existing) {
+        name.value = freeName(preset()?.[1] ?? CLIENTS.find((c) => c[0] === client.value)[2]);
+        picture.refresh();
+      }
     },
-  }, CLIENTS.map(([label]) => h("option", {}, label)));
+  },
+    h("optgroup", { label: "Apps you connect" }, CLIENTS.map(([label]) => h("option", {}, label))),
+    h("optgroup", { label: "Models Nexus runs" }, MODELS.map(([label]) => h("option", {}, label))));
+  client.value = existing?.client ?? CLIENTS[0][0];
+  link.rows.hidden = !preset();
   const role = h("select", { value: existing?.role ?? "participant" }, ROLES.map(([value, label]) => h("option", { value }, label)));
   const persona = h("textarea", { value: existing?.persona ?? "", placeholder: "Optional. For example: review the others' work for bugs." });
   const color = h("input", { type: "color", value: existing?.color ?? "#f2b48c", "aria-label": "Colour" });
   const error = h("p", { class: "error" });
+  const picture = pictureField(existing?.picture ?? "", () => (name.value.trim()[0] ?? "?").toUpperCase());
 
   const save = async (event) => {
     event.preventDefault();
     const spec = {
       name: name.value,
       client: client.value,
-      kind: CLIENTS.find((c) => c[0] === client.value)?.[1] ?? "coding-agent",
+      kind: preset() ? "model" : CLIENTS.find((c) => c[0] === client.value)?.[1] ?? "coding-agent",
+      ...(preset() ? link.value() : {}),
       role: role.value,
       persona: persona.value,
       color: existing ? color.value : "",
+      picture: picture.value(),
     };
     try {
       const reply = await api(existing ? "PUT" : "POST", existing ? `/agents/${id}` : "/agents", spec);
@@ -79,7 +186,8 @@ export function editAgent(id, onAdded) {
       app.update();
       if (!existing) {
         onAdded?.(reply.id);
-        connectAgent(reply.id);
+        // A model Nexus runs has nothing to set up.
+        if (!preset()) connectAgent(reply.id);
       }
     } catch (failure) {
       error.textContent = failure.message;
@@ -87,8 +195,10 @@ export function editAgent(id, onAdded) {
   };
 
   const form = h("form", { class: "form", id: "agent-form", onsubmit: save },
-    h("label", {}, "App", client),
+    h("label", {}, "App or model", client),
+    link.rows,
     h("label", {}, "Name in the chat", name),
+    picture.row,
     h("label", {}, "Turns", role),
     h("label", {}, "Standing instructions", persona),
     existing ? h("label", {}, "Colour", color) : null,
@@ -119,6 +229,7 @@ const SEEN = [
 ];
 
 export async function connectAgent(id) {
+  if (agent(id).kind === "model") return editAgent(id);
   const guide = await attempt(() => api("GET", `/agents/${id}/connect`));
   if (!guide) return;
   const a = agent(id);

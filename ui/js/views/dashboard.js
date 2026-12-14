@@ -37,7 +37,7 @@ export function agentList() {
     return h("div", { class: "line" }, avatar(a.id),
       h("div", { class: "grow" }, a.name, h("small", {}, [a.client || "AI", p.status || (p.present ? "connected" : "not connected")].join(", "))),
       p.present ? h("span", { class: "chip good" }, "Here") : null,
-      h("button", { class: "btn", onclick: () => connectAgent(a.id) }, "Setup"),
+      a.kind === "model" ? null : h("button", { class: "btn", onclick: () => connectAgent(a.id) }, "Setup"),
       h("button", { class: "btn ghost", onclick: () => editAgent(a.id) }, "Edit"));
   }));
 }

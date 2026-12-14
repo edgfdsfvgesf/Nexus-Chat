@@ -25,7 +25,8 @@
 */
 
 /* Black and neutral greys. The status colours carry the only hue. */
-:root {
+:root, [data-theme="black"] {
+  color-scheme: dark;
   --bg: #0a0a0b;
   --side: #0f0f11;
   --surface: #151517;
@@ -38,8 +39,8 @@
   --muted: #b6b6bd;
   --faint: #83838c;
 
-  --accent: #e4e4e7;
-  --accent-soft: rgba(228, 228, 231, .14);
+  --theme-accent: #e4e4e7;
+  --accent: var(--theme-accent);
   --on-accent: #0a0a0b;
   --mint: #b1faed;
   --teal: #77dcd3;
@@ -59,7 +60,14 @@
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 }
 
-:root[data-theme="grey"] {
+[data-theme="grey"] {
+  color-scheme: dark;
+  --theme-accent: #e4e4e7;
+  --accent: var(--theme-accent);
+  --ink: #ededef;
+  --muted: #b6b6bd;
+  --faint: #8a8a93;
+  --on-accent: #0a0a0b;
   --bg: #1a1a1d;
   --side: #1f1f22;
   --surface: #252529;
@@ -68,7 +76,10 @@
   --line-strong: #4d4d55;
 }
 /* The first NEXUS palette, kept for those who liked it. */
-:root[data-theme="dusk"] {
+[data-theme="dusk"] {
+  color-scheme: dark;
+  --theme-accent: #e4e4e7;
+  --accent: var(--theme-accent);
   --bg: #171523;
   --side: #1c1a29;
   --surface: #211f2f;
@@ -80,6 +91,7 @@
   --faint: #9092a9;
   --on-accent: #171523;
 }
+:root { --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent); }
 :root[data-corners="sharp"] { --r-xs: 1px; --r-s: 2px; --r-m: 3px; --r-l: 4px; }
 :root[data-corners="soft"] { --r-xs: 6px; --r-s: 10px; --r-m: 16px; --r-l: 24px; }
 :root[data-density="compact"] { --gap: 8px; --row: 30px; --text: 13px; }

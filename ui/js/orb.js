@@ -27,14 +27,36 @@
 
 export const ORB = 150; // radius
 const SOFT = 0.12; // how gradually a dot fades in and out
-const MARK = 3.4; // size of one unit of the 64-unit logo
+const MARK = 3.5; // size of one unit of the 48-unit mark
 
-/* The mark, as in brand/nexus-mark.svg. */
+/* The mark, as in brand/nexus-mark.svg: two folded strips of steel, each shaded
+   from one point to another. */
 const SHAPES = [
-  ["#b1faed", [[7, 50], [7, 22], [18, 11], [18, 39]]],
-  ["#aa93ff", [[18, 11], [27, 11], [47, 36], [47, 53], [39, 53], [18, 27]]],
-  ["#77dcd3", [[47, 53], [47, 24], [58, 13], [58, 42]]],
+  {
+    points: [[0, 46], [0, 11], [11, 0], [17, 0], [31, 19], [22, 27], [12, 14.17], [12, 35]],
+    shade: { from: [0, 0], to: [30, 40], light: "#d5dbe2", dark: "#87949f" },
+  },
+  {
+    points: [[48, 0], [48, 37], [37, 48], [31, 48], [21, 34], [30, 26], [36, 35], [36, 12]],
+    shade: { from: [26, 8], to: [48, 44], light: "#7e8c9a", dark: "#445364" },
+  },
 ];
+const RIM = "rgb(170 182 194 / .55)";
+/* Which way each strip sits when the two are held apart. */
+const AWAY = [-1, 1];
+
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/* The colour of a shape's shading at one point of it. */
+function shadeAt({ from, to, light, dark }, x, y) {
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+  const along = clamp(((x - from[0]) * dx + (y - from[1]) * dy) / (dx * dx + dy * dy));
+  const end = rgb(dark);
+  return rgb(light).map((c, i) => c + (end[i] - c) * along);
+}
+
+/* Mark units to canvas units, with the mark's middle on the origin. */
+const place = ([x, y]) => [(x - 24) * MARK, (y - 24) * MARK];
 
 const inside = (x, y, points) => points.reduce((hit, [ax, ay], i) => {
   const [bx, by] = points[(i + points.length - 1) % points.length];
@@ -160,17 +182,19 @@ export function makeOrb(count) {
 export function particles() {
   const list = [];
   const step = 4 / MARK;
-  for (let y = 11; y < 53; y += step) {
-    for (let x = 7; x < 58; x += step) {
-      const shape = SHAPES.find(([, points]) => inside(x + step / 2, y + step / 2, points));
-      if (!shape) continue;
+  for (let y = 0; y < 48; y += step) {
+    for (let x = 0; x < 48; x += step) {
+      const part = SHAPES.findIndex(({ points }) => inside(x + step / 2, y + step / 2, points));
+      if (part < 0) continue;
+      const shape = SHAPES[part];
       const n = list.length;
       const angle = random(n) * Math.PI * 2;
       const reach = Math.sqrt(random(n + 0.5)) * ORB * 0.95;
       list.push({
-        to: [(x - 32.5) * MARK, (y - 32) * MARK],
+        part,
+        to: place([x, y]),
         from: [Math.cos(angle) * reach, Math.sin(angle) * reach],
-        color: [1, 3, 5].map((i) => parseInt(shape[0].slice(i, i + 2), 16)),
+        color: shadeAt(shape.shade, x + step / 2, y + step / 2),
         late: random(n + 0.9) * 0.3,
       });
     }
@@ -182,14 +206,16 @@ export function particles() {
 const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
 
 /** The dots on their way from the orb to the mark, `gather` of the way there.
-    The context's origin is the centre of the orb. */
-export function drawDots(context, dots, gather, t) {
+    The context's origin is the centre of the orb. `apart` leaves that much
+    room between the two strips. */
+export function drawDots(context, dots, gather, t, apart = 0) {
   for (const dot of dots) {
     const p = ease(clamp((gather - dot.late) / (1 - dot.late)));
     const swirl = (1 - p) * 1.6;
     const [fx, fy] = dot.from;
-    const x = (fx * Math.cos(swirl) - fy * Math.sin(swirl)) * (1 - p) + dot.to[0] * p;
-    const y = (fx * Math.sin(swirl) + fy * Math.cos(swirl)) * (1 - p) + dot.to[1] * p;
+    const shift = AWAY[dot.part] * apart;
+    const x = (fx * Math.cos(swirl) - fy * Math.sin(swirl)) * (1 - p) + (dot.to[0] + shift) * p;
+    const y = (fx * Math.sin(swirl) + fy * Math.cos(swirl)) * (1 - p) + (dot.to[1] + shift) * p;
     // Each dot leaves with the orb's colour and turns into the mark's.
     dot.lit ??= colourAt(fx / ORB, fy / ORB, t);
     const change = smooth(0.35, 0.95, p);
@@ -199,12 +225,39 @@ export function drawDots(context, dots, gather, t) {
   }
 }
 
-/** The finished mark, solid, where the dots come to rest. */
-export function drawMark(context) {
-  for (const [color, points] of SHAPES) {
-    context.fillStyle = color;
-    context.beginPath();
-    points.forEach(([x, y], i) => context[i ? "lineTo" : "moveTo"]((x - 32.5) * MARK, (y - 32) * MARK));
+function trace(context, points, shift) {
+  context.beginPath();
+  points.forEach((point, i) => {
+    const [x, y] = place(point);
+    context[i ? "lineTo" : "moveTo"](x + shift, y + shift);
+  });
+  context.closePath();
+}
+
+/** The finished mark, solid, where the dots come to rest. `shine` from 0 to 1
+    carries a band of light across the steel. */
+export function drawMark(context, apart = 0, shine = 0) {
+  context.lineWidth = 0.6 * MARK;
+  context.lineJoin = "round";
+  context.strokeStyle = RIM;
+  SHAPES.forEach(({ points, shade }, part) => {
+    const shift = AWAY[part] * apart;
+    const [fx, fy] = place(shade.from);
+    const [tx, ty] = place(shade.to);
+    const fill = context.createLinearGradient(fx + shift, fy + shift, tx + shift, ty + shift);
+    fill.addColorStop(0, shade.light);
+    fill.addColorStop(1, shade.dark);
+    context.fillStyle = fill;
+    trace(context, points, shift);
     context.fill();
-  }
+    context.stroke();
+    if (shine <= 0 || shine >= 1) return;
+    const at = -130 + 260 * shine;
+    const light = context.createLinearGradient(at - 34, at - 34, at + 34, at + 34);
+    light.addColorStop(0, "rgb(255 255 255 / 0)");
+    light.addColorStop(0.5, "rgb(255 255 255 / .75)");
+    light.addColorStop(1, "rgb(255 255 255 / 0)");
+    context.fillStyle = light;
+    context.fill();
+  });
 }

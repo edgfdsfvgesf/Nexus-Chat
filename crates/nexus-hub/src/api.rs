@@ -25,6 +25,7 @@
 //! The interface's own API, plus sign-in checks and the bundled web files.
 
 use crate::browser::Input;
+use crate::models::{self, keys};
 use crate::{connect, mcp, Hub};
 use axum::body::{Body, Bytes};
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
@@ -87,6 +88,7 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/import", post(import))
         .route("/agents", post(add_agent))
         .route("/agents/revoke", post(revoke_all))
+        .route("/models", post(find_models))
         .route("/agents/{agent}", put(update_agent).delete(remove_agent))
         .route("/agents/{agent}/token", post(new_token))
         .route("/agents/{agent}/connect", get(connect_info))
@@ -254,6 +256,9 @@ async fn state(State(hub): Shared) -> Json<Value> {
                 let mut value = json!(a);
                 if let Some(map) = value.as_object_mut() {
                     map.remove("token");
+                    if a.model.is_some() {
+                        map.insert("has_key".into(), json!(keys::get(&a.id).is_some()));
+                    }
                 }
                 value
             })
@@ -398,22 +403,84 @@ async fn import(State(hub): Shared, body: String) -> Reply {
     Ok(Json(json!({ "id": id })))
 }
 
-async fn add_agent(State(hub): Shared, Json(spec): Json<AgentSpec>) -> Reply {
-    let agent = hub.with(|n| n.add_agent(spec))?;
+/// An AI as the interface sends it. The key goes to the credential store, not
+/// into the AI's record.
+#[derive(Deserialize)]
+struct AgentForm {
+    #[serde(flatten)]
+    spec: AgentSpec,
+    key: Option<String>,
+}
+
+/// The typed key, if there is one, once it is safe to send to that server.
+fn new_key(form: &AgentForm) -> Result<Option<String>, Error> {
+    let key = form.key.as_deref().map(str::trim).filter(|k| !k.is_empty());
+    if let (Some(_), Some(link)) = (key, &form.spec.model) {
+        models::endpoint(&link.url, "models", true).map_err(Error::Invalid)?;
+    }
+    Ok(key.map(str::to_owned))
+}
+
+async fn add_agent(State(hub): Shared, Json(form): Json<AgentForm>) -> Reply {
+    let key = new_key(&form)?;
+    let agent = hub.with(|n| n.add_agent(form.spec))?;
+    if let Some(key) = key {
+        keys::set(&agent.id, &key)?;
+    }
     Ok(Json(json!({ "id": agent.id })))
 }
 
 async fn update_agent(
     State(hub): Shared,
     Path(agent): Path<String>,
-    Json(spec): Json<AgentSpec>,
+    Json(form): Json<AgentForm>,
 ) -> Reply {
-    hub.with(|n| n.update_agent(&agent, spec))?;
+    let key = new_key(&form)?;
+    let server = |hub: &Hub| {
+        hub.with(|n| {
+            n.agent(&agent)
+                .map(|a| a.model.as_ref().map(|m| m.url.clone()))
+        })
+    };
+    let before = server(&hub)?;
+    hub.with(|n| n.update_agent(&agent, form.spec))?;
+    // A saved key belongs to the server it was typed for.
+    if before != server(&hub)? {
+        keys::forget(&agent);
+    }
+    if let Some(key) = key {
+        keys::set(&agent, &key)?;
+    }
     ok()
+}
+
+#[derive(Deserialize)]
+struct Server {
+    url: String,
+    key: Option<String>,
+    /// An AI whose saved key may be used, if the address is still its own.
+    agent: Option<String>,
+}
+
+async fn find_models(State(hub): Shared, Json(server): Json<Server>) -> Reply {
+    let url = server.url.trim().trim_end_matches('/').to_owned();
+    let typed = server.key.filter(|k| !k.trim().is_empty());
+    let saved = server.agent.filter(|id| {
+        hub.with(|n| {
+            n.agent(id)
+                .is_ok_and(|a| a.model.as_ref().is_some_and(|m| m.url == url))
+        })
+    });
+    let key = typed.or_else(|| saved.and_then(|id| keys::get(&id)));
+    let found = models::models(&url, key.as_deref().map(str::trim))
+        .await
+        .map_err(Error::Invalid)?;
+    Ok(Json(json!({ "models": found })))
 }
 
 async fn remove_agent(State(hub): Shared, Path(agent): Path<String>) -> Reply {
     hub.with(|n| n.remove_agent(&agent))?;
+    keys::forget(&agent);
     ok()
 }
 

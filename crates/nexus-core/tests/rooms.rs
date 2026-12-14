@@ -343,3 +343,15 @@ fn imported_chats_carry_no_actions() {
     let imported = f.nexus.room(&copy).unwrap();
     assert!(imported.messages.iter().all(|m| m.card.is_none()));
 }
+
+#[test]
+fn removing_an_ai_drops_the_approval_it_was_waiting_on() {
+    let mut f = fixture(&["Claude", "Codex"]);
+    let room = f.room(Mode::Free, "go", None);
+    let claude = f.ids[0].clone();
+    f.nexus
+        .request_approval(&claude, "Install a package", "npm i x")
+        .unwrap();
+    f.nexus.remove_agent(&claude).unwrap();
+    assert!(f.nexus.room(&room).unwrap().turn.waiting.is_none());
+}

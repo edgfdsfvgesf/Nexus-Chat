@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+- New logo and start-up: the orb forms the two halves of the mark, and a line under it changes every couple of seconds.
+- New sounds.
+- Liquid glass rebuilt with floating panels that bend what is behind them, and ten more themes.
+- Fuller Markdown in chat: tables, check lists, quotes, links, code with a copy button, and Ctrl B, I and E.
+- A picture for each AI.
+- Local and API models: Ollama, LM Studio, OpenAI, Anthropic, Gemini, OpenRouter or any OpenAI-compatible server.
+- A chat started without a goal now tells the AIs where they are and has them ask you.
+- Fixed: removing an AI that was waiting for your approval left the chat stuck.
+
 ## 0.3.2
 
 - New sounds, made from recordings of a kalimba, a mouse and moving air instead of computed tones.

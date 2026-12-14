@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NEXUS">
-<polygon fill="#B1FAED" points="7,50 7,22 18,11 18,39"/>
-<polygon fill="#AA93FF" points="18,11 27,11 47,36 47,53 39,53 18,27"/>
-<polygon fill="#77DCD3" points="47,53 47,24 58,13 58,42"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 50 50" role="img" aria-label="Nexus">
+<defs><linearGradient id="light" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="30" y2="40"><stop offset="0" stop-color="#d5dbe2"/><stop offset="1" stop-color="#87949f"/></linearGradient><linearGradient id="dark" gradientUnits="userSpaceOnUse" x1="26" y1="8" x2="48" y2="44"><stop offset="0" stop-color="#7e8c9a"/><stop offset="1" stop-color="#445364"/></linearGradient></defs>
+<g stroke="#aab6c2" stroke-opacity=".55" stroke-width=".6" stroke-linejoin="round"><path fill="url(#light)" d="M0 46 0 11 11 0 17 0 31 19 22 27 12 14.17 12 35Z"/><path fill="url(#dark)" d="M48 0 48 37 37 48 31 48 21 34 30 26 36 35 36 12Z"/></g>
 </svg>

@@ -76,7 +76,7 @@ function changesCard(message) {
 }
 
 function approvalCard(message) {
-  const { action, detail, answer } = message.card;
+  const { action, detail, answer, grants_edits } = message.card;
   const reply = (allow) => () => post(`${base()}/messages/${message.id}/approval`, { allow });
   return h("div", { class: "card approval" },
     h("div", { class: "card-row" }, icon("shield"), h("span", { class: "grow", title: action }, action)),
@@ -85,7 +85,7 @@ function approvalCard(message) {
       answer === null
         ? [h("span", { class: "grow hint" }, "The chat waits for you"),
            h("button", { class: "btn ghost", onclick: reply(false) }, "Deny"),
-           h("button", { class: "btn warn", onclick: reply(true) }, "Allow once")]
+           h("button", { class: "btn warn", onclick: reply(true) }, grants_edits ? "Allow in this chat" : "Allow once")]
         : h("span", { class: "grow hint" }, answer ? "Allowed" : "Denied")));
 }
 
@@ -323,6 +323,20 @@ export function updateChat() {
   drawTurns();
 }
 
+/* Ctrl with a letter puts Markdown round the selection, or takes it off. */
+const MARKS = { b: "**", i: "*", e: "`" };
+
+function wrap(input, mark) {
+  const { selectionStart: from, selectionEnd: to, value } = input;
+  const marked = value.slice(from - mark.length, from) === mark && value.slice(to, to + mark.length) === mark;
+  if (marked) input.setRangeText(value.slice(from, to), from - mark.length, to + mark.length, "select");
+  else {
+    input.setRangeText(mark + value.slice(from, to) + mark, from, to, "preserve");
+    input.setSelectionRange(from + mark.length, to + mark.length);
+  }
+  input.dispatchEvent(new Event("input"));
+}
+
 export function mountChat() {
   rendered.clear();
   seen = null;
@@ -332,7 +346,11 @@ export function mountChat() {
     value: draft().text,
     placeholder: "Message the room. @name picks who answers.",
     "aria-label": "Message the room",
-    onkeydown: (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(); } },
+    onkeydown: (event) => {
+      const mark = (event.ctrlKey || event.metaKey) && MARKS[event.key.toLowerCase()];
+      if (mark) { event.preventDefault(); wrap(input, mark); return; }
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(); }
+    },
     oninput: () => { keepText(input.value); input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; },
     onpaste: (event) => { if (event.clipboardData.files.length) { event.preventDefault(); upload([...event.clipboardData.files]); } },
   });

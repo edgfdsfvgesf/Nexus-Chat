@@ -1,6 +1,6 @@
 # Nexus roadmap
 
-**Current focus:** 0.3.2 is out. Next: try the other AI apps.
+**Current focus:** 0.3.2 is out; new logo, themes and local and API models await release. Next: try the other AI apps and a real model server.
 
 Read this at the start of every work session. Update it when a milestone finishes.
 
@@ -31,7 +31,6 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
 
 ## Later, only if wanted
 - Managed mode: Nexus starts a coding agent for each turn.
-- Local models through Ollama, and API-key participants.
 - Voice input and read-aloud.
 
 ## Not doing

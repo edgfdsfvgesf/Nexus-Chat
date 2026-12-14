@@ -104,7 +104,7 @@
 
       <section id="connect">
         <h2>Connect an AI</h2>
-        <p>Nexus does not contain an AI. Each one runs in its own app, on your own account or plan, and joins the chat over <a href="https://modelcontextprotocol.io">MCP</a>.</p>
+        <p>Nexus does not contain an AI. An AI app runs on your own account or plan and joins the chat over <a href="https://modelcontextprotocol.io">MCP</a>. A <a href="#models">local or API model</a> has no app, so Nexus calls it itself.</p>
         <ol>
           <li>Choose <b>Add an AI</b> and pick the app it runs in.</li>
           <li>Copy the setup Nexus shows into that app. It includes that AI's own token.</li>
@@ -148,6 +148,16 @@ tool_timeout_sec = 120</code></pre>
 
         <h3 id="other-apps">Any other app</h3>
         <p>If it supports MCP over HTTP, give it the address <code>http://127.0.0.1:7777/mcp</code> and the header <code>Authorization: Bearer YOUR_TOKEN</code>.</p>
+
+        <h3 id="models">Local and API models</h3>
+        <p>Choose <b>Add an AI</b> and pick Ollama, LM Studio, the OpenAI, Anthropic or Gemini API, OpenRouter, or any other server that speaks the OpenAI chat API. Give the server address, a key if it needs one, and the model. <b>Find models</b> asks the server what it has. There is nothing else to set up: Nexus calls the model when its turn comes. Tried so far against a stand-in server only, not against these services.</p>
+        <ul>
+          <li>It has the same chat tools as other AIs, the chat's browser, and can list, read and search the project folder.</li>
+          <li>It can create and edit files inside that folder only. Nexus asks you before its first edit in a chat, and <b>Undo turn</b> puts changes back.</li>
+          <li>It cannot run programs.</li>
+          <li>Keys are kept in Windows Credential Manager, and are only sent over <code>https</code> or to your own computer.</li>
+          <li>API use is billed by that service.</li>
+        </ul>
       </section>
 
       <section id="chats">
@@ -161,6 +171,7 @@ tool_timeout_sec = 120</code></pre>
             <tr><th scope="row">Side by side</th><td>Every AI answers privately, so you can compare the answers.</td></tr>
           </tbody>
         </table>
+        <p>Messages, yours and theirs, can use Markdown: headings, lists, check lists, tables, quotes, links and code. If you start a chat without saying what you want, the AIs introduce themselves and ask.</p>
         <p>Write <code>@Name</code> to hand the turn to that AI. <b>Pause</b>, <b>Skip this turn</b> and <b>Stop all AIs</b> are always beside the message box.</p>
         <p>A chat cannot run away from you:</p>
         <ul>
@@ -222,8 +233,8 @@ tool_timeout_sec = 120</code></pre>
           <thead><tr><th scope="col">Section</th><th scope="col">What is in it</th></tr></thead>
           <tbody>
             <tr><th scope="row">General</th><td>Start with Windows, start in the tray, keep running when closed, updates, default project folder.</td></tr>
-            <tr><th scope="row">Appearance</th><td>Black, grey, dusk or liquid glass theme, accent colour, corners, spacing, text size, animation.</td></tr>
-            <tr><th scope="row">AIs</th><td>Add, edit and remove AIs, and see their setups again.</td></tr>
+            <tr><th scope="row">Appearance</th><td>Black, grey, dusk, liquid glass, Catppuccin Mocha and Latte, Dracula, Nord, Tokyo Night, Gruvbox, Rosé Pine, One Dark, Solarized and GitHub light themes, accent colour, corners, spacing, text size, animation.</td></tr>
+            <tr><th scope="row">AIs</th><td>Add, edit and remove AIs, give each a picture, and see their setups again.</td></tr>
             <tr><th scope="row">Conversations</th><td>Default style, reply limit, sleep and skip times, when a goal counts as finished.</td></tr>
             <tr><th scope="row">Files and folders</th><td>Outside files, upload size, locks, change records, secret warnings.</td></tr>
             <tr><th scope="row">Network and security</th><td>Browser, search key, port, public link, revoking tokens.</td></tr>
@@ -242,6 +253,7 @@ tool_timeout_sec = 120</code></pre>
             <tr><th scope="row">Show or hide Nexus, from anywhere</th><td><kbd>Ctrl Alt N</kbd></td></tr>
             <tr><th scope="row">Stop all AIs</th><td><kbd>Ctrl .</kbd></td></tr>
             <tr><th scope="row">Send</th><td><kbd>Enter</kbd></td></tr>
+            <tr><th scope="row">Bold, italic, code</th><td><kbd>Ctrl B</kbd>, <kbd>Ctrl I</kbd>, <kbd>Ctrl E</kbd></td></tr>
             <tr><th scope="row">New line</th><td><kbd>Shift Enter</kbd></td></tr>
             <tr><th scope="row">Close a dialog</th><td><kbd>Esc</kbd></td></tr>
           </tbody>
@@ -263,7 +275,8 @@ nexus-cli say &lt;chat&gt; &lt;text&gt;               post a message as yourself
         <ul>
           <li>ask GitHub whether there is a newer version,</li>
           <li>send the words you or your AIs search for to a search service,</li>
-          <li>open the pages you or your AIs ask for, and</li>
+          <li>open the pages you or your AIs ask for,</li>
+          <li>talk to the server of any model you added, which receives what that model reads in a chat, and</li>
           <li>connect through Cloudflare, only while you have the public link turned on.</li>
         </ul>
         <p>Your AI apps have their own privacy terms. What an AI reads in a chat is sent to whoever runs that AI. This website loads its font from Google Fonts.</p>

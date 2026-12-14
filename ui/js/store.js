@@ -25,6 +25,7 @@
 // What the interface knows, and how it asks the hub for more.
 
 import { h, toast } from "./dom.js";
+import { lens } from "./glass.js";
 
 export const S = {
   data: null, // settings, agents, presence, chats and tunnel
@@ -80,8 +81,12 @@ export function presence(id) {
 export function avatar(id, small, away) {
   const a = agent(id);
   const classes = ["avatar", small && "small", away && "away"].filter(Boolean).join(" ");
-  return h("span", { class: classes, style: `--c:${a.color}`, title: a.name }, a.name[0].toUpperCase());
+  const face = a.picture ? h("img", { src: a.picture, alt: "" }) : a.name[0].toUpperCase();
+  return h("span", { class: classes, style: `--c:${a.color}`, title: a.name }, face);
 }
+
+const LIGHT = ["latte", "solarized", "github"];
+export const THEME_ACCENT = "#e4e4e7";
 
 export function applyAppearance() {
   const p = S.data.settings.appearance;
@@ -91,9 +96,17 @@ export function applyAppearance() {
     theme: p.theme, corners: p.corners, density: p.density,
     bubbles: onOff(p.bubbles), times: onOff(p.timestamps), avatars: onOff(p.avatars), motion: onOff(p.motion),
   });
-  const accent = /^#[0-9a-f]{6}$/i.test(p.accent) ? p.accent : "#e4e4e7";
-  root.style.setProperty("--accent", accent);
-  root.style.setProperty("--accent-soft", `${accent}29`);
+  root.dataset.scheme = LIGHT.includes(p.theme) ? "light" : "dark";
+  // The first swatch means the theme's own accent; any other overrides it.
+  const chosen = /^#[0-9a-f]{6}$/i.test(p.accent) && p.accent !== THEME_ACCENT;
+  if (chosen) {
+    root.style.setProperty("--accent", p.accent);
+    root.style.setProperty("--on-accent", "#0a0a0b");
+  } else {
+    root.style.removeProperty("--accent");
+    root.style.removeProperty("--on-accent");
+  }
+  lens(p.theme === "glass");
   if (p.density === "comfortable" && /^1[2-8]$/.test(p.font)) root.style.setProperty("--text", `${p.font}px`);
   else root.style.removeProperty("--text");
 }

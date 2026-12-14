@@ -25,7 +25,7 @@
 // The settings page. Every control here changes something real.
 
 import { h, icon, toast, splitButton } from "../dom.js";
-import { S, post, put, del, api, attempt, saveSettings, loadState, openRoom } from "../store.js";
+import { S, post, put, del, api, attempt, saveSettings, loadState, openRoom, THEME_ACCENT } from "../store.js";
 import { confirm } from "../components/overlays.js";
 import { chime } from "../sound.js";
 import { editAgent } from "../components/agents.js";
@@ -67,12 +67,32 @@ const segment = (label, section, key, options) => line(label, null, h("div", { c
   options.map(([v, text]) => h("button", { "aria-pressed": String(value(section, key) === v), onclick: () => change(section, key, v) }, text))));
 
 function swatches() {
-  return line("Accent colour", null, h("div", { class: "field" }, ["#e4e4e7", "#aa93ff", "#77dcd3", "#8fb6ff", "#ffcf7d", "#f29bb2"].map((color) =>
+  return line("Accent colour", null, h("div", { class: "field" }, [THEME_ACCENT, "#aa93ff", "#77dcd3", "#8fb6ff", "#ffcf7d", "#f29bb2"].map((color) =>
     h("button", {
-      class: "swatch", style: `background:${color}`, "aria-label": `Accent ${color}`,
+      class: "swatch", style: `background:${color === THEME_ACCENT ? "var(--theme-accent)" : color}`,
+      "aria-label": color === THEME_ACCENT ? "The theme's own accent" : `Accent ${color}`,
+      title: color === THEME_ACCENT ? "The theme's own" : null,
       "aria-pressed": String(value("appearance", "accent") === color),
       onclick: () => change("appearance", "accent", color),
     }))));
+}
+
+const THEMES = [
+  ["black", "Black"], ["grey", "Grey"], ["dusk", "Dusk"], ["glass", "Liquid glass"],
+  ["mocha", "Catppuccin Mocha"], ["tokyo", "Tokyo Night"], ["dracula", "Dracula"], ["nord", "Nord"],
+  ["gruvbox", "Gruvbox"], ["rose", "Rosé Pine"], ["onedark", "One Dark"], ["latte", "Catppuccin Latte"],
+  ["solarized", "Solarized Light"], ["github", "GitHub Light"],
+];
+
+/* Each card is drawn in its own theme's colours. */
+function themePicker() {
+  return h("div", { class: "themes", role: "group", "aria-label": "Theme" }, THEMES.map(([id, name]) =>
+    h("button", {
+      class: "theme-card", "aria-pressed": String(value("appearance", "theme") === id),
+      onclick: () => change("appearance", "theme", id),
+    },
+      h("span", { class: "theme-art", "data-theme": id }, h("i"), h("span", {}, h("i"), h("i"), h("i"))),
+      h("span", { class: "theme-name" }, name))));
 }
 
 /* Picking a level plays it, so it can be judged by ear. */
@@ -143,7 +163,7 @@ const TABS = {
     toggle("Update automatically", "Desktop app only. Looks for a new version each time Nexus is opened.", "general", "auto_update"),
     textbox("Default project folder", "Filled in for new chats.", "general", "default_folder", "Full path"))],
   Appearance: () => [list(
-    segment("Theme", "appearance", "theme", [["black", "Black"], ["grey", "Grey"], ["dusk", "Dusk"], ["glass", "Liquid glass"]]),
+    themePicker(),
     swatches(),
     segment("Corners", "appearance", "corners", [["sharp", "Sharp"], ["rounded", "Rounded"], ["soft", "Soft"]]),
     segment("Spacing", "appearance", "density", [["compact", "Compact"], ["comfortable", "Comfortable"]]),
@@ -193,7 +213,7 @@ const TABS = {
       toggle("The goal is finished", null, "notifications", "done"),
       toggle("An AI drops out", null, "notifications", "dropped"))],
   Shortcuts: () => [list([
-    ["Search and commands", "Ctrl K"], ["New chat", "Ctrl N"], ["Show or hide Nexus (desktop app)", "Ctrl Alt N"],
+    ["Search and commands", "Ctrl K"], ["New chat", "Ctrl N"], ["Bold, italic, code", "Ctrl B, I, E"], ["Show or hide Nexus (desktop app)", "Ctrl Alt N"],
     ["Stop all AIs", "Ctrl ."], ["Send", "Enter"], ["New line", "Shift Enter"], ["Close a dialog", "Esc"],
   ].map(([label, keys]) => line(label, null, h("kbd", {}, keys))))],
   "Data & privacy": () => [list(
