@@ -4,7 +4,6 @@
 .env.*
 .DS_Store
 Thumbs.db
-.claude/
 .privacy-patterns
 /crates/nexus-app/gen
 

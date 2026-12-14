@@ -118,7 +118,7 @@ export function liveWork(cache, { id, name, color, since, step, status }) {
     live = { since, canvas, context, doing, clock, key: "", root: h("span", { class: "live-work" }, canvas, doing, clock) };
     cache.set(id, live);
   }
-  const [glyph, verb] = step ? KINDS[step.kind] ?? KINDS.note : ["spark", "Thinking"];
+  const [glyph, verb] = step ? KINDS[step.kind] ?? KINDS.note : ["dots", "Thinking"];
   const text = status || (step?.kind === "note" ? step.text : verb);
   const key = `${glyph}|${text}`;
   if (live.key !== key) {

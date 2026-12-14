@@ -26,12 +26,31 @@
 
 import { play } from "./motion.js";
 
+/* A button whose action takes a moment shows that it is working, and cannot
+   be pressed again until it has finished. */
+function listen(el, type, handler) {
+  if (type !== "click" || el.tagName !== "BUTTON") return el.addEventListener(type, handler);
+  let working = false;
+  el.addEventListener(type, (event) => {
+    if (working) return;
+    const result = handler(event);
+    if (typeof result?.then !== "function") return;
+    working = true;
+    const slow = setTimeout(() => el.setAttribute("aria-busy", "true"), 200);
+    result.finally(() => {
+      working = false;
+      clearTimeout(slow);
+      el.removeAttribute("aria-busy");
+    });
+  });
+}
+
 /** h("button", { class: "btn", onclick: fn }, "Save") */
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(props || {})) {
     if (value === null || value === undefined || value === false) continue;
-    if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+    if (key.startsWith("on")) listen(el, key.slice(2), value);
     else if (key === "style") el.style.cssText = value;
     else if (key === "value") continue;
     else el.setAttribute(key, value === true ? "" : value);
@@ -79,7 +98,7 @@ const PATHS = {
   pencil: "M4 20l4-1 11-11-3-3L5 16zM14 7l3 3",
   list: "M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1",
   note: "M5 5h14v10H9l-4 4z",
-  spark: "M12 4v4M12 16v4M4 12h4M16 12h4M6.5 6.5l2.8 2.8M14.7 14.7l2.8 2.8M17.5 6.5l-2.8 2.8M9.3 14.7l-2.8 2.8",
+  dots: "M5 12h1M11.5 12h1M18 12h1",
 };
 
 export function icon(name, size = 16) {

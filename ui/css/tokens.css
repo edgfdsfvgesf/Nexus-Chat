@@ -46,6 +46,7 @@
   --amber: #ffcf7d;
   --coral: #ff9aa2;
 
+  --r-xs: 4px;
   --r-s: 7px;
   --r-m: 10px;
   --r-l: 16px;
@@ -79,9 +80,9 @@
   --faint: #9092a9;
   --on-accent: #171523;
 }
-:root[data-corners="sharp"] { --r-s: 2px; --r-m: 3px; --r-l: 4px; }
-:root[data-corners="soft"] { --r-s: 10px; --r-m: 16px; --r-l: 24px; }
-:root[data-density="compact"] { --gap: 7px; --row: 30px; --text: 13px; }
+:root[data-corners="sharp"] { --r-xs: 1px; --r-s: 2px; --r-m: 3px; --r-l: 4px; }
+:root[data-corners="soft"] { --r-xs: 6px; --r-s: 10px; --r-m: 16px; --r-l: 24px; }
+:root[data-density="compact"] { --gap: 8px; --row: 30px; --text: 13px; }
 :root[data-motion="off"] *, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {

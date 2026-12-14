@@ -27,6 +27,7 @@
 import { h, icon, toast, splitButton } from "../dom.js";
 import { S, post, put, del, api, attempt, saveSettings, loadState, openRoom } from "../store.js";
 import { confirm } from "../components/overlays.js";
+import { chime } from "../sound.js";
 import { editAgent } from "../components/agents.js";
 import { agentList } from "./dashboard.js";
 
@@ -72,6 +73,19 @@ function swatches() {
       "aria-pressed": String(value("appearance", "accent") === color),
       onclick: () => change("appearance", "accent", color),
     }))));
+}
+
+/* Picking a level plays it, so it can be judged by ear. */
+function volumeLine() {
+  const levels = [["quiet", "Quiet"], ["normal", "Normal"], ["loud", "Loud"]];
+  return line("Volume", null, h("div", { class: "seg", role: "group", "aria-label": "Volume" }, levels.map(([level, text]) =>
+    h("button", {
+      "aria-pressed": String(value("notifications", "volume") === level),
+      onclick: async () => {
+        await change("notifications", "volume", level);
+        chime("reply");
+      },
+    }, text))));
 }
 
 function tunnelLine() {
@@ -167,10 +181,17 @@ const TABS = {
       await post("/agents/revoke");
       toast("All tokens replaced", "shield");
     })))],
-  Notifications: () => [list(
-    toggle("An AI needs my approval", "Desktop app only.", "notifications", "approval"),
-    toggle("The goal is finished", null, "notifications", "done"),
-    toggle("An AI drops out", null, "notifications", "dropped"))],
+  Notifications: () => [
+    heading("Sounds"),
+    list(
+      toggle("Sounds", "Soft notes for messages, approvals and finished goals.", "notifications", "sounds"),
+      volumeLine(),
+      toggle("Click sounds", "A quiet tick on buttons and switches.", "notifications", "click_sounds")),
+    heading("Tell me when"),
+    list(
+      toggle("An AI needs my approval", "A notification in the desktop app, and a sound.", "notifications", "approval"),
+      toggle("The goal is finished", null, "notifications", "done"),
+      toggle("An AI drops out", null, "notifications", "dropped"))],
   Shortcuts: () => [list([
     ["Search and commands", "Ctrl K"], ["New chat", "Ctrl N"], ["Show or hide Nexus (desktop app)", "Ctrl Alt N"],
     ["Stop all AIs", "Ctrl ."], ["Send", "Enter"], ["New line", "Shift Enter"], ["Close a dialog", "Esc"],
@@ -186,7 +207,7 @@ const TABS = {
     h("p", { class: "hint" }, "While Nexus is running, these work from any terminal."),
     h("pre", { class: "code" }, 'nexus-cli chats\nnexus-cli say <chat> "Run the tests and report back"\nnexus-cli serve --port 7777')],
   About: () => [list(
-    line("Nexus", `Version ${S.data.version}`, h("img", { src: "/brand/nexus-icon.png", alt: "", style: "width:34px;border-radius:8px" })),
+    line("Nexus", `Version ${S.data.version}`, h("img", { src: "/brand/nexus-icon.png", alt: "", style: "width:34px;border-radius:var(--r-s)" })),
     updateLine(),
     line("Licence", null, h("span", {}, "MIT")))],
 };

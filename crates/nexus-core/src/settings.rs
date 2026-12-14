@@ -173,12 +173,26 @@ impl Default for Network {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Volume {
+    Quiet,
+    #[default]
+    Normal,
+    Loud,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Notifications {
     pub approval: bool,
     pub done: bool,
     pub dropped: bool,
+    /// Sounds for messages, approvals and finished goals.
+    pub sounds: bool,
+    pub volume: Volume,
+    /// A tick on buttons and switches.
+    pub click_sounds: bool,
 }
 
 impl Default for Notifications {
@@ -187,6 +201,9 @@ impl Default for Notifications {
             approval: true,
             done: true,
             dropped: true,
+            sounds: true,
+            volume: Volume::Normal,
+            click_sounds: false,
         }
     }
 }

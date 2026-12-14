@@ -33,14 +33,14 @@
 .pending .chip.reply { max-width: 100%; }
 .pending .chip.reply span { overflow: hidden; text-overflow: ellipsis; }
 
-.file-chip { display: inline-flex; align-items: center; gap: 8px; margin: 8px 8px 0 0; padding: 6px 11px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); font-family: var(--mono); font-size: 12.5px; }
+.file-chip { display: inline-flex; align-items: center; gap: 8px; margin: 8px 8px 0 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); font-family: var(--mono); font-size: 12.5px; }
 .file-chip:hover { border-color: var(--accent); }
 
 .msg-text { white-space: normal; }
 .msg-text p { margin: 0; white-space: pre-wrap; }
 .msg-text p + p, .msg-text p + ul, .msg-text ul + p, .msg-text p + pre, .msg-text pre + p { margin-top: 8px; }
 .msg-text ul, .msg-text ol { margin: 4px 0; padding-left: 20px; }
-.msg-text code, .doc code { font: 12.5px var(--mono); background: var(--bg); border-radius: 4px; padding: 1px 5px; }
+.msg-text code, .doc code { font: 12.5px var(--mono); background: var(--bg); border-radius: var(--r-xs); padding: 1px 4px; }
 .msg-text pre, .doc pre { margin: 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-s); overflow: auto; }
 .msg-text pre code, .doc pre code { background: none; padding: 0; }
 .msg-text h3 { font-size: 14px; margin: 10px 0 4px; }
@@ -53,7 +53,7 @@
 .task { grid-template-columns: 18px minmax(0, 1fr) auto auto; }
 .task .remove { opacity: 0; width: 20px; height: 20px; }
 .task:hover .remove, .task .remove:focus-visible { opacity: 1; }
-.pinned { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: var(--r-s); background: var(--surface); font-size: 12.5px; text-align: left; width: 100%; }
+.pinned { display: flex; gap: 8px; align-items: flex-start; padding: 8px 8px; border-radius: var(--r-s); background: var(--surface); font-size: 12.5px; text-align: left; width: 100%; }
 
 .form { display: flex; flex-direction: column; gap: 12px; }
 .form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }

@@ -33,6 +33,7 @@ import { close, updateOverlays } from "./components/overlays.js";
 import { palette } from "./components/palette.js";
 import { watchSliders, glide, play, animated } from "./motion.js";
 import { splash } from "./splash.js";
+import { chime, watchClicks } from "./sound.js";
 import { mountNewChat, updateNewChat } from "./views/newchat.js";
 import { mountDashboard, updateDashboard } from "./views/dashboard.js";
 import { mountSettings, updateSettings } from "./views/settings.js";
@@ -165,12 +166,22 @@ function refresh(part) {
   }, 120);
 }
 
+/* A message seen for the first time. Approvals have their own sound. */
+function announce(message) {
+  if (message.author === "you") chime("send");
+  else if (message.author !== "system" && message.card?.type !== "approval") chime("reply");
+}
+
 function onEvent(event) {
   if (event.type === "message") {
     if (event.room === S.room?.id) {
       const at = S.messages.findIndex((m) => m.id === event.message.id);
-      if (at < 0) S.messages.push(event.message);
-      else S.messages[at] = event.message;
+      if (at < 0) {
+        S.messages.push(event.message);
+        announce(event.message);
+      } else {
+        S.messages[at] = event.message;
+      }
       app.update();
     }
     refresh("state");
@@ -184,6 +195,7 @@ function onEvent(event) {
     if (event.room === S.room?.id) loadPage();
   } else if (event.type === "notify") {
     toast(event.body, "shield");
+    chime(event.kind);
   } else {
     refresh("state");
     if (event.type === "reload") refresh("room");
@@ -222,6 +234,7 @@ async function start() {
   if (room) await loadRoom(room.id);
   app.render();
   watchSliders();
+  watchClicks();
   listen();
   // Presence fades without any event, so look now and then.
   setInterval(() => refresh("state"), 15_000);

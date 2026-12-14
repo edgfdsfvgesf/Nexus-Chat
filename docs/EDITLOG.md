@@ -2,6 +2,13 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-13: sounds, waiting buttons and a calmer finish
+- Sounds are a few sine notes worked out in `ui/js/tones.js`, so no audio files ship. Messages chime from the live event stream; approvals, finished goals and dropped AIs follow the same switches as their notifications. Desktop notifications are silent, so nothing sounds twice.
+- A click handler that returns a promise marks its button busy after 200 ms and ignores a second press until it finishes.
+- Removed the overshooting eases, the glow on the turn marker, the sliding hover and the sparkle icon. Spacing moved to even steps and corners to four sizes.
+- Checked in the running app: message, reply and approval sounds; volume and click switches saved; a slow button spins and runs once; no console errors.
+- Not covered: the sounds have not been heard in the installed desktop app.
+
 ## 2026-12-13: promo video, screenshots and release files
 - The app was filmed frame by frame with stand-in AIs, then cut in Premiere Pro (camera moves, title cards, its own soundtrack). The video ships with each release; screenshots and a short preview are in `media/imgs`.
 - The release script also writes `SHA256SUMS.txt`.
@@ -118,7 +125,7 @@ Left to do:
 
 ## 2026-12-13 18:33 · Demo · feat
 
-**Files:** `demo/`, `docs/`, `CLAUDE.md`, `.gitignore`
+**Files:** `demo/`, `docs/`, `.gitignore`
 
 **What:** A clickable prototype of the planned app: chat with scripted AI turns, turn controls, task board, pinned brief, files, team, approval gate, vote, diff and file viewers, search palette, new chat, dashboard and eleven settings tabs.
 

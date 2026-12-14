@@ -12,7 +12,6 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
 
 ## Milestones
 
-- [x] **Demo.** Clickable prototype with scripted replies.
 - [x] **M0 Scaffold.** Cargo workspace, privacy pre-commit hook, CI, brand assets in `ui/`.
   - The hook blocks a planted local path, and CI passes on GitHub.
 - [x] **M1 Core.** Rooms, messages, turn engine, presence, sleep, repeat detector.

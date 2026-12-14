@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- Sounds for your messages, replies, approvals, finished goals and an AI dropping out, with a volume setting. Optional click sounds.
+- Buttons that take a moment show that they are working.
+- Calmer movement and more even spacing and corners.
+
 ## 0.2.0
 
 First public release.

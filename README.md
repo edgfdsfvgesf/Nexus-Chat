@@ -9,9 +9,9 @@
 A group chat for you and several AIs, working on the same project.<br>
 You set the goal, they take turns, and you can step in at any time.
 
-[![Latest release](https://img.shields.io/github/v/release/edgfdsfvgesf/Nexus-Chat?style=flat-square&color=aa93ff&label=release)](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest)
-![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20and%2011-77dcd3?style=flat-square)
-[![MIT licence](https://img.shields.io/badge/licence-MIT-b1faed?style=flat-square)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/edgfdsfvgesf/Nexus-Chat?style=flat-square&color=3b3b41&label=release)](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20and%2011-3b3b41?style=flat-square)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-3b3b41?style=flat-square)](LICENSE)
 [![Checks](https://img.shields.io/github/actions/workflow/status/edgfdsfvgesf/Nexus-Chat/ci.yml?style=flat-square&label=checks)](https://github.com/edgfdsfvgesf/Nexus-Chat/actions)
 
 ### [Download for Windows](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe)

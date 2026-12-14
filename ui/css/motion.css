@@ -39,18 +39,24 @@
 .btn:active:not(:disabled), .icon-btn:active:not(:disabled), .pick:active { transform: scale(.95); }
 .btn .spin, .icon-btn.on svg { animation: settle .32s cubic-bezier(.22, 1, .36, 1); }
 @keyframes settle { from { transform: scale(.6); } }
-.switch::after { transition: transform .26s cubic-bezier(.34, 1.56, .64, 1), width .18s; }
+.switch::after { transition: transform .22s cubic-bezier(.22, 1, .36, 1), width .18s; }
 .switch:active::after { width: 17px; }
 .switch[aria-checked="true"]:active::after { transform: translateX(13px); }
-.task .box svg { animation: tick .36s cubic-bezier(.34, 1.56, .64, 1); }
-@keyframes tick { from { transform: scale(0) rotate(-40deg); } }
+.task .box svg { animation: tick .2s cubic-bezier(.22, 1, .36, 1); }
+@keyframes tick { from { transform: scale(.6); opacity: 0; } }
 .vote-bar i { transition: width .45s cubic-bezier(.22, 1, .36, 1); }
+
+/* A button that is working */
+button.btn[aria-busy="true"], button.icon-btn[aria-busy="true"] { position: relative; pointer-events: none; color: transparent; }
+:is(.btn, .icon-btn)[aria-busy="true"] > * { visibility: hidden; }
+:is(.btn, .icon-btn)[aria-busy="true"]::after { content: ""; position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(127, 127, 134, .35); border-top-color: rgb(127, 127, 134); animation: turn .7s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
 
 /* The pop-up bar */
 #toasts { justify-items: end; }
-.toast { position: relative; overflow: hidden; border-radius: 999px; padding: 9px 16px; white-space: nowrap; }
+.toast { position: relative; overflow: hidden; border-radius: 999px; padding: 8px 16px; white-space: nowrap; }
 .toast .say { overflow: hidden; text-overflow: ellipsis; animation: arrive .3s; }
-.toast .undo { margin-left: 6px; padding: 2px 11px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 12px; }
+.toast .undo { margin-left: 6px; padding: 2px 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 12px; }
 .toast .countdown { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: left; animation: drain linear forwards; }
 @keyframes drain { to { transform: scaleX(0); } }
 @keyframes arrive { from { opacity: 0; filter: blur(4px); } }
@@ -65,7 +71,7 @@
 /* Chats waiting on you */
 .needs { position: fixed; right: 14px; bottom: 64px; z-index: 35; display: grid; justify-items: end; gap: 8px; }
 .need { display: flex; align-items: center; gap: 10px; width: 270px; padding: 10px 12px; text-align: left; border-radius: var(--r-m); border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line)); background: var(--raised); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); transform: scale(calc(1 - var(--i) * .035)); transform-origin: right; }
-.need:hover { transform: translateX(-4px); }
+.need:hover { border-color: var(--amber); }
 .need > span { flex: 1; min-width: 0; }
 .need b { display: block; font-size: 12.5px; }
 .need small { display: block; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

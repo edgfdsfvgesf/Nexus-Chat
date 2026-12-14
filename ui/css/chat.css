@@ -39,7 +39,7 @@
 .timeline { overflow: auto; padding: 18px 20px 8px; }
 .stream { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); }
 
-.msg { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 11px; padding: 4px 8px; margin: 0 -8px; border-radius: var(--r-m); position: relative; }
+.msg { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 4px 8px; margin: 0 -8px; border-radius: var(--r-m); position: relative; }
 .msg:hover { background: var(--hover); }
 .msg-head { display: flex; align-items: baseline; gap: 8px; }
 .msg-head b { font-size: 13px; }
@@ -50,10 +50,10 @@
 .quote span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 .msg.you { grid-template-columns: minmax(0, 1fr); justify-items: end; }
-.msg.you .msg-body { max-width: 82%; background: var(--accent-soft); border-radius: var(--r-l); padding: 9px 14px; }
+.msg.you .msg-body { max-width: 82%; background: var(--accent-soft); border-radius: var(--r-l); padding: 8px 14px; }
 .msg.you .msg-head { display: none; }
 .msg.you:hover { background: transparent; }
-:root[data-bubbles="on"] .msg:not(.you) .msg-body { background: var(--surface); border-radius: var(--r-l); padding: 9px 14px; justify-self: start; }
+:root[data-bubbles="on"] .msg:not(.you) .msg-body { background: var(--surface); border-radius: var(--r-l); padding: 8px 14px; justify-self: start; }
 :root[data-times="off"] .msg-head time { display: none; }
 :root[data-avatars="off"] .msg:not(.you) { grid-template-columns: minmax(0, 1fr); }
 :root[data-avatars="off"] .msg .avatar { display: none; }
@@ -61,7 +61,7 @@
 .msg-tools { position: absolute; top: -12px; right: 8px; display: none; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--r-s); padding: 1px; z-index: 2; }
 .msg:hover .msg-tools, .msg:focus-within .msg-tools { display: flex; }
 .msg-tools .icon-btn { width: 26px; height: 24px; }
-.reactions { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+.reactions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 
 .note { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 12.5px; color: var(--faint); padding: 2px 0; text-align: center; }
 
@@ -79,7 +79,7 @@ button.card-row:hover { background: var(--hover); }
 .card.approval { border-color: color-mix(in srgb, var(--amber) 50%, var(--line)); }
 .card.approval .card-row:first-child { color: var(--amber); }
 .card pre { margin: 0; padding: 8px 12px; font: 12px var(--mono); background: var(--bg); overflow: auto; }
-.vote-bar { flex: 0 0 90px; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.vote-bar { flex: 0 0 90px; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .vote-bar i { display: block; height: 100%; background: var(--accent); }
 
 /* Side by side */
@@ -91,15 +91,15 @@ button.card-row:hover { background: var(--hover); }
 .dock { padding: 0 20px 14px; }
 .dock-inner { max-width: 760px; margin: 0 auto; }
 .turns { display: flex; align-items: center; gap: 6px; padding: 6px 2px 8px; min-width: 0; }
-.turn { display: flex; align-items: center; gap: 7px; padding: 3px; border-radius: 999px; border: 1px solid transparent; min-width: 0; flex: none; }
+.turn { display: flex; align-items: center; gap: 8px; padding: 3px; border-radius: 999px; border: 1px solid transparent; min-width: 0; flex: none; }
 .turn .avatar { border-radius: 50%; width: 24px; height: 24px; font-size: 11px; }
-.turn.active { border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); padding-right: 11px; flex: 0 1 auto; }
+.turn.active { border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); padding-right: 12px; flex: 0 1 auto; }
 .turn.off .avatar { opacity: .4; }
 .turn-status { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .turn-status b { font-weight: 600; }
 
 /* A turn in progress */
-.live-work { display: flex; align-items: center; gap: 9px; min-width: 0; overflow: hidden; font-size: 12.5px; }
+.live-work { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; font-size: 12.5px; }
 .wave { flex: none; color: var(--muted); }
 .doing { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .doing b { font-weight: 600; }
@@ -118,7 +118,7 @@ button.card-row:hover { background: var(--hover); }
 @keyframes turnabout { to { transform: rotate(360deg); } }
 @keyframes blink { 0%, 88%, 100% { transform: scaleY(1); } 93% { transform: scaleY(.15); } }
 @keyframes hop { 50% { transform: translateY(-2px); } }
-.baton { position: fixed; left: 0; top: 0; z-index: 30; width: 10px; height: 10px; border-radius: 3px; background: var(--c); box-shadow: 0 0 14px var(--c); pointer-events: none; }
+.baton { position: fixed; left: 0; top: 0; z-index: 30; width: 10px; height: 10px; border-radius: var(--r-xs); background: var(--c); pointer-events: none; }
 
 /* A finished turn's record. One canvas holds the dots and moves them between
    the hill on the button and the column beside the steps. */
@@ -147,7 +147,7 @@ button.card-row:hover { background: var(--hover); }
 
 .composer { display: flex; align-items: flex-end; gap: 4px; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-l); }
 .composer:focus-within { border-color: var(--accent); }
-.composer textarea { flex: 1; resize: none; border: 0; background: transparent; padding: 5px 6px; max-height: 130px; }
+.composer textarea { flex: 1; resize: none; border: 0; background: transparent; padding: 4px 6px; max-height: 130px; }
 .composer .send { background: var(--accent); color: var(--on-accent); }
 .composer .send:hover { background: var(--accent); filter: brightness(1.08); color: var(--on-accent); }
 
@@ -166,10 +166,10 @@ button.card-row:hover { background: var(--hover); }
 .progress svg { width: 34px; height: 34px; transform: rotate(-90deg); fill: none; stroke-width: 3.5; stroke-linecap: round; }
 .progress circle { stroke: var(--line-strong); transition: stroke .4s; }
 .progress circle.filled { stroke: var(--mint); }
-.task { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 7px 9px; border-radius: var(--r-s); background: var(--surface); }
-.task .box { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--line-strong); display: grid; place-items: center; }
+.task { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 8px; border-radius: var(--r-s); background: var(--surface); }
+.task .box { width: 16px; height: 16px; border-radius: var(--r-xs); border: 1.5px solid var(--line-strong); display: grid; place-items: center; }
 .task.doing .box { border-color: var(--amber); }
-.task.doing .box::after { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--amber); }
+.task.doing .box::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
 .task.done .box { border-color: var(--mint); color: var(--mint); }
 .task.done .title { color: var(--faint); text-decoration: line-through; }
 .add-row { display: flex; gap: 6px; }
@@ -211,7 +211,7 @@ button.card-row:hover { background: var(--hover); }
 .browser-view.live img { opacity: 1; }
 .browser-view[hidden], .browser-empty[hidden] { display: none; }
 .browser-empty { align-self: center; justify-self: center; display: grid; justify-items: center; gap: 12px; max-width: 280px; padding: 80px 16px; text-align: center; color: var(--faint); font-size: 13px; }
-.browser-status { padding: 5px 12px; min-height: 28px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.browser-status { padding: 4px 12px; min-height: 28px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1000px) {
   .browser { position: absolute; top: 0; bottom: 0; right: 0; width: min(640px, 94%); box-shadow: -18px 0 40px rgba(0, 0, 0, .5); z-index: 5; }
 }
