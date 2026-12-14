@@ -22,13 +22,15 @@
 // (_____)                                                                (_____)
 //                                 Put your AIs in the same room
 
-//! The web browser inside each chat: the Edge (or Chrome) already on this
-//! computer, run without a window. Each chat gets its own private session that
+//! The web browser inside each chat: the Edge, Chrome or Chromium already on
+//! this computer, run without a window. Each chat gets its own private session that
 //! the AIs drive and the person watches. Nothing from the person's own browser
 //! is in it, and nothing is kept once Nexus closes.
 
 mod cdp;
 mod proxy;
+#[cfg(unix)]
+mod reaper;
 mod search;
 pub mod tools;
 
@@ -40,6 +42,7 @@ use nexus_core::{Error, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -104,6 +107,8 @@ struct Process {
     /// Ends them with Nexus, however Nexus ends.
     #[cfg(windows)]
     _job: Option<win32job::Job>,
+    #[cfg(unix)]
+    _reaper: Option<reaper::Reaper>,
 }
 
 struct Running {
@@ -128,24 +133,86 @@ fn failed(what: impl std::fmt::Display) -> Error {
     Error::Invalid(format!("browser: {what}"))
 }
 
+/// Where Edge, Chrome or Chromium is installed on each system, best first.
+/// Parameters stand in for the real system, so every case can be tested anywhere.
+fn places(os: &str, var: impl Fn(&str) -> Option<OsString>, home: Option<&Path>) -> Vec<PathBuf> {
+    match os {
+        "windows" => {
+            let roots: Vec<OsString> = ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"]
+                .into_iter()
+                .filter_map(var)
+                .collect();
+            [
+                "Microsoft/Edge/Application/msedge.exe",
+                "Google/Chrome/Application/chrome.exe",
+            ]
+            .iter()
+            .flat_map(|program| roots.iter().map(move |root| Path::new(root).join(program)))
+            .collect()
+        }
+        "macos" => {
+            let folders: Vec<PathBuf> = [
+                Some(PathBuf::from("/Applications")),
+                home.map(|h| h.join("Applications")),
+            ]
+            .into_iter()
+            .flatten()
+            .collect();
+            ["Google Chrome", "Microsoft Edge", "Chromium"]
+                .iter()
+                .flat_map(|name| {
+                    let program = format!("{name}.app/Contents/MacOS/{name}");
+                    folders.iter().map(move |folder| folder.join(&program))
+                })
+                .collect()
+        }
+        _ => {
+            let path = var("PATH").unwrap_or_default();
+            // A relative entry would run whatever sits in the current folder.
+            let mut folders: Vec<PathBuf> = std::env::split_paths(&path)
+                .filter(|folder| folder.has_root())
+                .collect();
+            folders.extend(["/usr/bin", "/usr/local/bin"].map(PathBuf::from));
+            let on_path = |name: &'static str| folders.iter().map(move |f| f.join(name));
+            [
+                "microsoft-edge-stable",
+                "microsoft-edge",
+                "google-chrome-stable",
+                "google-chrome",
+                "chromium",
+            ]
+            .into_iter()
+            .flat_map(on_path)
+            .chain([PathBuf::from("/snap/bin/chromium")])
+            .chain(on_path("chromium-browser"))
+            .collect()
+        }
+    }
+}
+
 /// The browser already installed on this computer.
 fn executable() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("NEXUS_BROWSER") {
         return Some(path.into());
     }
-    let homes = ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"];
-    [
-        "Microsoft/Edge/Application/msedge.exe",
-        "Google/Chrome/Application/chrome.exe",
-    ]
-    .iter()
-    .find_map(|program| {
-        homes
-            .iter()
-            .filter_map(std::env::var_os)
-            .map(|home| Path::new(&home).join(program))
-            .find(|path| path.is_file())
-    })
+    places(
+        std::env::consts::OS,
+        |name| std::env::var_os(name),
+        std::env::home_dir().as_deref(),
+    )
+    .into_iter()
+    .find(|path| path.is_file())
+}
+
+/// The folder for the browser's throwaway profiles. A snap may not write to
+/// Nexus's data folder, which sits inside a hidden one.
+fn profiles(program: &Path, data: &Path, home: Option<&Path>) -> PathBuf {
+    match home {
+        Some(home) if program.starts_with("/snap") => {
+            home.join("snap/chromium/common/nexus-browser")
+        }
+        _ => data.to_path_buf(),
+    }
 }
 
 /// Where typed text leads.
@@ -194,7 +261,8 @@ fn encoded(query: &str) -> String {
 }
 
 async fn launch(home: &Path, proxy: u16) -> Result<(Process, Arc<Cdp>)> {
-    let program = executable().ok_or_else(|| failed("Microsoft Edge or Chrome was not found"))?;
+    let program = executable().ok_or_else(|| failed("Edge, Chrome or Chromium was not found"))?;
+    let home = profiles(&program, home, std::env::home_dir().as_deref());
     // Edge reads a relative path as relative to its own folder, and fails.
     let home = std::path::absolute(home)?;
     // A fresh profile each time, so nothing carries over. Old ones are removed
@@ -202,7 +270,21 @@ async fn launch(home: &Path, proxy: u16) -> Result<(Process, Arc<Cdp>)> {
     let _ = std::fs::remove_dir_all(&home);
     let profile = home.join(nexus_core::random_hex(6));
     std::fs::create_dir_all(&profile)?;
-    let child = Command::new(program)
+    let mut command = Command::new(program);
+    // Keeps a throwaway profile from asking for the keychain or keyring.
+    if cfg!(target_os = "macos") {
+        command.arg("--use-mock-keychain");
+    } else if cfg!(target_os = "linux") {
+        command.arg("--password-store=basic");
+    }
+    // An AppImage points this at its own libraries, which would break the browser.
+    if std::env::var_os("APPIMAGE").is_some() {
+        command.env_remove("LD_LIBRARY_PATH");
+    }
+    // Its own group, so that its helpers can be ended along with it.
+    #[cfg(unix)]
+    command.process_group(0);
+    let child = command
         .arg("--headless=new")
         .arg("--remote-debugging-port=0")
         .arg(format!("--user-data-dir={}", profile.display()))
@@ -232,6 +314,12 @@ async fn launch(home: &Path, proxy: u16) -> Result<(Process, Arc<Cdp>)> {
     let process = Process {
         #[cfg(windows)]
         _job: job_for(&child),
+        #[cfg(unix)]
+        _reaper: child.id().and_then(|id| {
+            reaper::watch(id)
+                .inspect_err(|error| tracing::warn!(%error, "cannot watch over the browser"))
+                .ok()
+        }),
         _child: child,
     };
 
@@ -870,5 +958,65 @@ mod tests {
         ] {
             assert!(destination(refused).is_err(), "{refused}");
         }
+    }
+
+    #[test]
+    fn each_system_is_searched_where_it_installs_browsers() {
+        let none = |_: &str| None;
+        let mac = places("macos", none, Some(Path::new("/h")));
+        for found in [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/h/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ] {
+            assert!(mac.contains(&PathBuf::from(found)), "{found}");
+        }
+        let linux = places("linux", |name| (name == "PATH").then(|| "/p".into()), None);
+        for found in ["/p/google-chrome", "/p/microsoft-edge", "/p/chromium"] {
+            assert!(linux.contains(&PathBuf::from(found)), "{found}");
+        }
+        // Ubuntu's chromium-browser only hands over to the snap, so the snap
+        // has to be found first to get a profile folder it can write to.
+        let at = |wanted: &str| linux.iter().position(|p| p == Path::new(wanted));
+        assert!(at("/snap/bin/chromium") < at("/p/chromium-browser"));
+        let windows = places(
+            "windows",
+            |name| (name == "ProgramFiles").then(|| "/pf".into()),
+            None,
+        );
+        assert_eq!(
+            windows[0],
+            Path::new("/pf").join("Microsoft/Edge/Application/msedge.exe")
+        );
+    }
+
+    #[test]
+    fn a_snap_browser_gets_a_profile_it_can_write_to() {
+        let (data, home) = (Path::new("/d/browser"), Some(Path::new("/h")));
+        assert_eq!(
+            profiles(Path::new("/snap/bin/chromium"), data, home),
+            PathBuf::from("/h/snap/chromium/common/nexus-browser")
+        );
+        assert_eq!(profiles(Path::new("/usr/bin/chromium"), data, home), data);
+    }
+
+    #[tokio::test]
+    #[ignore = "needs an installed browser; the build checks run it on every system"]
+    async fn the_installed_browser_starts_and_ends() {
+        let dir = std::env::temp_dir().join(format!("nexus-browser-{}", nexus_core::random_hex(6)));
+        let proxy = proxy::start().await.expect("proxy");
+        let (process, cdp) = launch(&dir, proxy).await.expect("start");
+        cdp.call(None, "Browser.getVersion", json!({}))
+            .await
+            .expect("answer");
+        drop(process);
+        for _ in 0..100 {
+            if !cdp.alive() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(!cdp.alive(), "the browser is still running");
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
