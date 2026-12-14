@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.4.0
 
 - New logo and start-up: the orb forms the two halves of the mark, and a line under it changes every couple of seconds.
 - New sounds.

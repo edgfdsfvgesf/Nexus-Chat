@@ -2,6 +2,10 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-14: release 0.4.0
+- Version 0.4.0 carries the models, pictures, themes, new logo and sounds to installed copies.
+- The files are built with the release script's dry run, scanned for personal details, then published as scanned. The attached video was made before the new logo.
+
 ## 2026-12-14: local and API models, pictures, Markdown, fallback instruction
 - `nexus-hub/src/models/` takes turns for models that have no app of their own, through the OpenAI chat API. They get the MCP tools that make sense, the chat's browser, and `nexus-core/src/project.rs`: list, read, search, write and edit inside the project folder, never credential files or `.git`, with one approval per chat before the first edit. Keys go to Windows Credential Manager (`keyring`), only travel over https or to loopback, and are dropped when the address changes. Redirects are off so a key cannot be forwarded.
 - A picture per AI, cut to 128 px in the interface and checked by the core. Markdown rewritten, still building nodes only. A chat with no goal gets an opening note, and an AI with no instructions gets a default.
