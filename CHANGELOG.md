@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Untested beta builds for macOS and Linux. They do not update themselves.
+- The liquid glass theme falls back to a plain blur, and sounds to MP3, where the web view needs it.
+
 ## 0.4.0
 
 - New logo and start-up: the orb forms the two halves of the mark, and a line under it changes every couple of seconds.

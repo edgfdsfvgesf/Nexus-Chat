@@ -2,6 +2,15 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-14: macOS and Linux betas (M11)
+- The data folder is `~/Library/Application Support/Nexus` on macOS and `~/.local/share/Nexus` on Linux (both used to fall through to the temporary folder), private to the account.
+- The browser is looked for where each system installs Edge, Chrome or Chromium. Without job objects, `browser/reaper.rs` ends its process group when Nexus ends. A snap Chromium gets its profile in the snap's own folder.
+- Web views without Chromium keep a plain blur instead of the glass lens. Each sound also ships as MP3 for older WebKit.
+- macOS keeps its native window buttons, and a Dock click reopens the window. The updater only looks on Windows. An AppImage is named by its own file in the Claude Desktop setup, and a Homebrew `cloudflared` is found.
+- `ci.yml` tests on all three systems. `beta.yml` builds the Mac and Linux files with `tauri-action`, starts each, and attaches them to a release only when run by hand. No signing key or secret is used.
+- Checked on Windows: workspace tests and clippy, a real browser start and stop, the MP3s decoding to the same lengths, the settings and glass theme in the built-in browser. The Unix cleanup module and the core crate were type-checked for Linux.
+- Not covered: nothing has been built or run on macOS or Linux yet. The workflows have not run.
+
 ## 2026-12-14: release 0.4.0
 - Version 0.4.0 carries the models, pictures, themes, new logo and sounds to installed copies.
 - The files are built with the release script's dry run, scanned for personal details, then published as scanned. The attached video was made before the new logo.

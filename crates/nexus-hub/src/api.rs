@@ -717,3 +717,23 @@ async fn message_action(
     })?;
     Ok(Json(reply))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::UI;
+
+    /// WebKit only reads Ogg from Safari 18.4, so older Macs need another kind.
+    #[test]
+    fn every_sound_also_ships_as_mp3() {
+        let sounds = UI.get_dir("sounds").expect("sounds");
+        let mut checked = 0;
+        for ogg in sounds.files() {
+            if ogg.path().extension().is_some_and(|kind| kind == "ogg") {
+                let mp3 = ogg.path().with_extension("mp3");
+                assert!(UI.get_file(&mp3).is_some(), "{}", mp3.display());
+                checked += 1;
+            }
+        }
+        assert!(checked > 0);
+    }
+}

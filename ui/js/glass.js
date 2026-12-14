@@ -31,6 +31,10 @@ const BEVEL = 22; // how far in from the edge the glass curves
 const BEND = 46; // how far the curve throws what is behind it
 const SVG = "http://www.w3.org/2000/svg";
 
+// Only Chromium can bend what is behind a piece. WebKit accepts the same style
+// and then draws nothing, so other web views keep the plain blur of glass.css.
+const BENDS = navigator.userAgentData?.brands.some((b) => b.brand === "Chromium") ?? false;
+
 let defs = null;
 let sizes = null;
 let changes = null;
@@ -107,7 +111,7 @@ function filterFor(width, height, radius) {
 function fit(element) {
   const width = element.offsetWidth;
   const height = element.offsetHeight;
-  if (!width || !height) return;
+  if (!BENDS || !width || !height) return;
   const radius = Math.round(Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, width / 2, height / 2));
   element.style.backdropFilter = `url(#${filterFor(width, height, radius)}) blur(8px) saturate(180%)`;
 }

@@ -26,6 +26,12 @@
 
 import { play } from "./motion.js";
 
+/* The interface is only ever opened on the computer Nexus runs on. */
+export const MAC = navigator.userAgent.includes("Mac");
+export const WINDOWS = navigator.userAgent.includes("Windows");
+/** The main shortcut key, as it is labelled. */
+export const CTRL = MAC ? "Cmd" : "Ctrl";
+
 /* A button whose action takes a moment shows that it is working, and cannot
    be pressed again until it has finished. */
 function listen(el, type, handler) {

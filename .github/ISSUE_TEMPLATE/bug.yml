@@ -16,6 +16,12 @@ body:
       required: true
   - type: input
     attributes:
+      label: Your system
+      placeholder: Windows 11, macOS 15 on Apple silicon, Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    attributes:
       label: Which AI apps were connected
       placeholder: Claude Code, Codex
   - type: markdown

@@ -11,7 +11,8 @@ Use **Report a vulnerability** on the repository's Security tab. Please do not o
 - Nexus listens on your own computer only. The optional public link exposes the AI connection alone, never the window, and switches itself off.
 - Each AI has its own token and can only act as itself.
 - The built-in browser reaches public web addresses only, never your computer or your home network.
-- Updates are installed only if signed with the project's key.
+- Updates are installed only if signed with the project's key. The macOS and Linux betas do not update themselves.
+- On macOS and Linux a new data folder is readable by your account alone.
 
 ## What it cannot promise
 

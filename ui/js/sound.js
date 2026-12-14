@@ -23,7 +23,8 @@
 //                                 Put your AIs in the same room
 
 // Plays the app's sounds, as the settings allow. They are short recordings in
-// ui/sounds; CREDITS.md there says where each came from.
+// ui/sounds; CREDITS.md there says where each came from. Each is there twice,
+// as WebKit only reads Ogg from Safari 18.4 and older Macs need the MP3.
 
 import { S } from "./store.js";
 
@@ -41,12 +42,15 @@ function ready() {
   return context;
 }
 
+const read = (file) => fetch(`/sounds/${file}`)
+  .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(response.status)))
+  .then((bytes) => ready().decodeAudioData(bytes));
+
 /* Each sound is fetched and decoded once, the first time it is wanted. */
 function load(name) {
   if (!loading.has(name)) {
-    loading.set(name, fetch(`/sounds/${name}.ogg`)
-      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(response.status)))
-      .then((bytes) => ready().decodeAudioData(bytes))
+    loading.set(name, read(`${name}.ogg`)
+      .catch(() => read(`${name}.mp3`))
       .then((buffer) => {
         buffers.set(name, buffer);
         return buffer;

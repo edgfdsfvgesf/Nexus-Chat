@@ -215,11 +215,19 @@ function tour() {
   field.getContext("2d").drawImage(picture, 0, 0);
 }
 
-/* The installer only runs on Windows, so elsewhere the main button hands the
-   visitor the address to open on their PC. */
+/* The installer only runs on Windows. A Mac or Linux computer is offered the
+   beta, and anything else is handed the address to open on a computer. */
 function elsewhere() {
-  if (/Windows/.test(navigator.userAgent)) return;
+  const agent = navigator.userAgent;
+  if (/Windows/.test(agent)) return;
+  // An iPad calls itself a Mac, but has a touch screen.
+  const computer = /Macintosh|Linux/.test(agent) && !/Android/.test(agent) && navigator.maxTouchPoints < 2;
   for (const link of document.querySelectorAll("[data-download]")) {
+    if (computer) {
+      link.href = "https://github.com/edgfdsfvgesf/Nexus-Chat/releases";
+      link.textContent = `Untested beta for ${/Macintosh/.test(agent) ? "macOS" : "Linux"}`;
+      continue;
+    }
     const button = document.createElement("button");
     button.type = "button";
     button.className = link.className;
@@ -236,6 +244,7 @@ function elsewhere() {
     });
     link.replaceWith(button);
   }
+  if (computer) return;
   const fine = document.querySelector(".intro [data-fine]");
   fine.textContent = fine.textContent.replace(", for Windows 10 and 11.", ". It installs on a Windows 10 or 11 PC.");
 }

@@ -5,7 +5,7 @@
 Read this at the start of every work session. Update it when a milestone finishes.
 
 ## What Nexus is
-A light Windows app where you and several AIs share one group chat and work on a project together. AIs connect over MCP. It succeeds the first NEXUS studio and keeps its mark, wordmark and dusk palette.
+A light desktop app, for Windows and in untested beta for macOS and Linux, where you and several AIs share one group chat and work on a project together. AIs connect over MCP. It succeeds the first NEXUS studio and keeps its mark, wordmark and dusk palette.
 
 ## Fixed decisions
 Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default. Reasons are in [DECISIONS.md](DECISIONS.md).
@@ -28,6 +28,9 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
 - [ ] **M9 Scripting.** `nexus-cli chats` and `say` work. Open: document the REST API.
 - [ ] **M10 Release.** Screenshots, privacy scan, checksums, code signing, tagged release.
   - 0.4.0 is published with screenshots, video and checksums. The website and documentation are on GitHub Pages. Open: a code signing certificate, so Windows stops warning.
+
+- [ ] **M11 macOS and Linux.** Data folder, browser, interface, window and tray, build checks on all three systems.
+  - The code is in and Windows checks pass. Open: the first build checks on GitHub, then anyone trying it on a real Mac or Linux PC, and a decision on updates for these systems.
 
 ## Later, only if wanted
 - Managed mode: Nexus starts a coding agent for each turn.

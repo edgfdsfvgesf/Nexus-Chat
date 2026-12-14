@@ -23,7 +23,8 @@
 //                                 Put your AIs in the same room
 
 //! Keeps the app current. New versions come from the project's GitHub releases
-//! and are only installed if they carry the project's signature.
+//! and are only installed if they carry the project's signature. The macOS and
+//! Linux betas are not signed for updates, so only Windows looks for them.
 
 use nexus_hub::{Hub, Update};
 use std::path::PathBuf;
@@ -35,6 +36,8 @@ use tauri_plugin_updater::{Updater, UpdaterExt as _};
 
 /// How long a check may take before it is given up, so being offline costs nothing.
 const PATIENCE: Duration = Duration::from_secs(15);
+
+pub const ENABLED: bool = cfg!(windows);
 
 /// Set while a check is running, so two openings never install twice.
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -49,7 +52,7 @@ pub enum Why {
 
 /// Looks for a new version in the background.
 pub fn check(app: &AppHandle, hub: &Arc<Hub>, why: Why) {
-    if why == Why::Opened && !hub.with(|n| n.settings().general.auto_update) {
+    if !ENABLED || why == Why::Opened && !hub.with(|n| n.settings().general.auto_update) {
         return;
     }
     if BUSY.swap(true, Ordering::SeqCst) {

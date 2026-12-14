@@ -24,7 +24,7 @@
 
 // The conversation: header, timeline, turn strip and composer.
 
-import { h, icon, iconButton, toast, copy, time } from "../dom.js";
+import { h, icon, iconButton, toast, copy, time, CTRL } from "../dom.js";
 import { S, app, api, attempt, post, agent, presence, avatar, openRoom, loadState } from "../store.js";
 import { markdown } from "../markdown.js";
 import { viewFile, viewChanges } from "./overlays.js";
@@ -255,7 +255,7 @@ function drawTurns() {
       h("span", { class: "spacer" }),
       iconButton(resting ? "play" : "pause", resting ? "Resume" : "Pause", control({ action: resting ? "resume" : "pause" })),
       iconButton("skip", "Skip this turn", control({ action: "skip" })),
-      iconButton("stop", "Stop all AIs (Ctrl .)", control({ action: "stop" }))].filter(Boolean));
+      iconButton("stop", `Stop all AIs (${CTRL} .)`, control({ action: "stop" }))].filter(Boolean));
 
   const before = held.get(S.room.id);
   held.set(S.room.id, turn.floor);

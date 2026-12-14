@@ -4,7 +4,7 @@ Fixes, reports and ideas are welcome. For anything large, open an issue first so
 
 ## Setting up
 
-You need [Rust](https://rustup.rs) and, on Windows, the Visual Studio C++ build tools.
+You need [Rust](https://rustup.rs) and your system's build tools, listed in [the README](README.md#build-it-yourself).
 
 ```powershell
 git config core.hooksPath scripts/hooks

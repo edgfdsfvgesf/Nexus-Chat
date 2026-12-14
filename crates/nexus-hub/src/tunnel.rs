@@ -27,6 +27,7 @@
 
 use crate::{lock, mcp, Hub};
 use serde::Serialize;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -113,6 +114,21 @@ fn address_in(line: &str) -> Option<&str> {
     (host.ends_with(".trycloudflare.com") && !host.starts_with("api.")).then_some(url)
 }
 
+/// The program to run for the setting. Apps opened from the macOS dock do not
+/// get the shell's PATH, so a Homebrew `cloudflared` is looked for by name.
+fn cloudflared(setting: &str, os: &str, is_file: impl Fn(&Path) -> bool) -> PathBuf {
+    if os == "macos" && setting == "cloudflared" {
+        let brewed = ["/opt/homebrew/bin", "/usr/local/bin"]
+            .iter()
+            .map(|folder| Path::new(folder).join(setting))
+            .find(|path| is_file(path));
+        if let Some(path) = brewed {
+            return path;
+        }
+    }
+    setting.into()
+}
+
 pub async fn start(hub: Arc<Hub>) -> anyhow::Result<()> {
     if hub.tunnel.status().running {
         return Ok(());
@@ -124,7 +140,12 @@ pub async fn start(hub: Arc<Hub>) -> anyhow::Result<()> {
     // An empty config of our own, so the user's other tunnels are not picked up.
     let config = hub.root().join("cloudflared.yml");
     std::fs::write(&config, "no-autoupdate: true\n")?;
-    let mut child = Command::new(&settings.cloudflared_path)
+    let program = cloudflared(
+        &settings.cloudflared_path,
+        std::env::consts::OS,
+        Path::is_file,
+    );
+    let mut child = Command::new(program)
         .arg("--config")
         .arg(&config)
         .args(["tunnel", "--url", &local])
@@ -171,7 +192,23 @@ pub async fn start(hub: Arc<Hub>) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::address_in;
+    use super::{address_in, cloudflared};
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn a_homebrew_cloudflared_is_found_without_the_shell_path() {
+        let brewed = Path::new("/opt/homebrew/bin").join("cloudflared");
+        let there = |path: &Path| path == brewed;
+        assert_eq!(cloudflared("cloudflared", "macos", there), brewed);
+        assert_eq!(
+            cloudflared("/mine/cloudflared", "macos", there),
+            PathBuf::from("/mine/cloudflared")
+        );
+        for (os, found) in [("linux", true), ("macos", false)] {
+            let got = cloudflared("cloudflared", os, |_| found);
+            assert_eq!(got, PathBuf::from("cloudflared"));
+        }
+    }
 
     #[test]
     fn finds_only_the_tunnel_address() {

@@ -16,4 +16,8 @@
 | Auto-typing into apps could break their terms | Dropped from the roadmap. | - |
 | Free search can be limited, changed or withdrawn, and the services' terms do not speak to an app like this | Three services with failover, then a search engine's page; users can add their own Exa key. Review their terms before growing. | M10 |
 | A release build carries the builder's user name | `scripts/build-installer.ps1` remaps source paths and checks the result. | M8 |
+| GNOME shows no tray icons without an extension, so a window closed to the tray seems gone | A second launch shows the window. The README says so. | M11 |
+| Global shortcuts do not reach apps under Wayland | Open. The README says it works under X11 only. | M11 |
+| macOS blocks apps not signed by an Apple developer account | Ad-hoc signature, and the README gives the steps. A paid account would remove them. | M11 |
+| A snap browser cannot write to Nexus's hidden data folder | Its throwaway profile goes in the snap's own folder. | M11 |
 | Private details reach a public repo | Pre-commit and CI scan for local paths and usernames. Commits use a GitHub no-reply address, set before the first commit. | M0 |

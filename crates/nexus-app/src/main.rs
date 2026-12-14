@@ -67,11 +67,10 @@ fn build_window(app: &AppHandle, first: bool) -> tauri::Result<()> {
         url.query_pairs_mut().append_pair("intro", "1");
     }
     let origin = url.origin();
-    WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url))
+    let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url))
         .title("Nexus")
         .inner_size(1280.0, 820.0)
         .min_inner_size(560.0, 480.0)
-        .decorations(false)
         // Matches the page, so the window never flashes white while loading.
         .background_color(tauri::window::Color(10, 10, 11, 255))
         // The page handles dropped files itself.
@@ -83,8 +82,18 @@ fn build_window(app: &AppHandle, first: bool) -> tauri::Result<()> {
                 let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
             }
             NewWindowResponse::Deny
-        })
-        .build()?;
+        });
+    // macOS keeps its own three buttons, laid over the interface's title bar.
+    // Elsewhere the interface draws them.
+    #[cfg(target_os = "macos")]
+    let window = window
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        // Centres them in the interface's taller bar.
+        .traffic_light_position(tauri::LogicalPosition::new(14.0, 20.0));
+    #[cfg(not(target_os = "macos"))]
+    let window = window.decorations(false);
+    window.build()?;
     Ok(())
 }
 
@@ -117,7 +126,7 @@ fn toggle(app: &AppHandle) {
     }
 }
 
-/// Makes "Start with Windows" match the setting.
+/// Makes "Start at login" match the setting.
 fn apply_autostart(app: &AppHandle, wanted: bool) {
     let auto = app.autolaunch();
     if auto.is_enabled().unwrap_or(false) == wanted {
@@ -183,7 +192,10 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
     let stop = MenuItem::with_id(app, "stop", "Stop all AIs", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let newer = MenuItem::with_id(app, "update", "Check for updates", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &stop, &newer, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &stop, &quit])?;
+    if update::ENABLED {
+        menu.insert(&newer, 2)?;
+    }
     let mut builder = TrayIconBuilder::new()
         .tooltip("Nexus")
         .menu(&menu)
@@ -298,13 +310,16 @@ fn run() -> anyhow::Result<()> {
             }
         })
         .build(tauri::generate_context!())?
-        .run(|_, event| {
+        .run(|app, event| match event {
             // Closing the last window leaves the tray running. Quit passes a code.
-            if let RunEvent::ExitRequested {
+            RunEvent::ExitRequested {
                 code: None, api, ..
-            } = event
-            {
-                api.prevent_exit();
+            } => api.prevent_exit(),
+            // A click on the Dock icon.
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => show(app),
+            _ => {
+                let _ = app;
             }
         });
     Ok(())

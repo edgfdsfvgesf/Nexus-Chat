@@ -90,6 +90,7 @@
 
       <section id="install">
         <h2>Install</h2>
+        <h3>Windows</h3>
         <p>You need Windows 10 or 11, 64-bit. The built-in browser uses Microsoft Edge, which Windows already has.</p>
         <ol>
           <li><a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe">Download the installer</a> and run it.</li>
@@ -100,6 +101,29 @@
         <p>To check a download, compare it with <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>:</p>
         <pre><code>Get-FileHash Nexus-setup.exe</code></pre>
         <p>To remove Nexus, use Windows Settings, Apps. Your chats stay in <code>%APPDATA%\Nexus</code> until you delete that folder.</p>
+
+        <h3 id="beta">macOS and Linux (untested betas)</h3>
+        <p><b>Nobody has run Nexus on a real Mac or Linux PC.</b> Expect things to be broken, and please <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/issues">say what you find</a>. Beta files are attached to releases on the <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases">releases page</a>. They do not update themselves.</p>
+        <table>
+          <thead><tr><th scope="col">Computer</th><th scope="col">File</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mac with Apple silicon, macOS 13 or later</th><td><code>Nexus-macos-arm64.dmg</code></td></tr>
+            <tr><th scope="row">Intel Mac, macOS 13 or later</th><td><code>Nexus-macos-x64.dmg</code></td></tr>
+            <tr><th scope="row">Ubuntu 22.04, Debian 12 or newer</th><td><code>Nexus-linux-x64.deb</code></td></tr>
+            <tr><th scope="row">Other 64-bit Linux of a similar age</th><td><code>Nexus-linux-x64.AppImage</code></td></tr>
+          </tbody>
+        </table>
+        <p>On a Mac, drag Nexus to Applications. macOS blocks it because it is not signed by an Apple developer account: open System Settings, Privacy &amp; Security, and choose <b>Open Anyway</b>. If macOS calls it damaged instead, run this in Terminal:</p>
+        <pre><code>xattr -dr com.apple.quarantine /Applications/Nexus.app</code></pre>
+        <p>On Linux, install the package, or make the AppImage executable and run it:</p>
+        <pre><code>sudo apt install ./Nexus-linux-x64.deb</code></pre>
+        <ul>
+          <li>The built-in browser needs Chrome, Edge or Chromium.</li>
+          <li>GNOME hides tray icons unless you add the AppIndicator extension. Opening Nexus again brings its window back.</li>
+          <li>On Linux the show and hide shortcut only works under X11.</li>
+          <li>Saving a key for an API model needs a keyring, such as GNOME Keyring or KWallet.</li>
+          <li>Your chats are in <code>~/Library/Application Support/Nexus</code> on a Mac and <code>~/.local/share/Nexus</code> on Linux.</li>
+        </ul>
       </section>
 
       <section id="connect">
@@ -155,7 +179,7 @@ tool_timeout_sec = 120</code></pre>
           <li>It has the same chat tools as other AIs, the chat's browser, and can list, read and search the project folder.</li>
           <li>It can create and edit files inside that folder only. Nexus asks you before its first edit in a chat, and <b>Undo turn</b> puts changes back.</li>
           <li>It cannot run programs.</li>
-          <li>Keys are kept in Windows Credential Manager, and are only sent over <code>https</code> or to your own computer.</li>
+          <li>Keys are kept in the system's own credential store (Windows Credential Manager, the macOS Keychain or a Linux keyring), and are only sent over <code>https</code> or to your own computer.</li>
           <li>API use is billed by that service.</li>
         </ul>
       </section>
@@ -232,7 +256,7 @@ tool_timeout_sec = 120</code></pre>
         <table>
           <thead><tr><th scope="col">Section</th><th scope="col">What is in it</th></tr></thead>
           <tbody>
-            <tr><th scope="row">General</th><td>Start with Windows, start in the tray, keep running when closed, updates, default project folder.</td></tr>
+            <tr><th scope="row">General</th><td>Start at login, start in the tray, keep running when closed, updates, default project folder.</td></tr>
             <tr><th scope="row">Appearance</th><td>Black, grey, dusk, liquid glass, Catppuccin Mocha and Latte, Dracula, Nord, Tokyo Night, Gruvbox, Rosé Pine, One Dark, Solarized and GitHub light themes, accent colour, corners, spacing, text size, animation.</td></tr>
             <tr><th scope="row">AIs</th><td>Add, edit and remove AIs, give each a picture, and see their setups again.</td></tr>
             <tr><th scope="row">Conversations</th><td>Default style, reply limit, sleep and skip times, when a goal counts as finished.</td></tr>
@@ -246,6 +270,7 @@ tool_timeout_sec = 120</code></pre>
 
       <section id="shortcuts">
         <h2>Shortcuts</h2>
+        <p>On a Mac, use Cmd in place of Ctrl. Showing and hiding Nexus is Control Option N.</p>
         <table>
           <tbody>
             <tr><th scope="row">Search and commands</th><td><kbd>Ctrl K</kbd></td></tr>
@@ -262,7 +287,7 @@ tool_timeout_sec = 120</code></pre>
 
       <section id="command-line">
         <h2>Command line</h2>
-        <p>The installer contains the desktop app only. The command line version, <code>nexus-cli</code>, comes from <a href="#build">building the source</a>.</p>
+        <p>The downloads contain the desktop app only. The command line version, <code>nexus-cli</code>, comes from <a href="#build">building the source</a>.</p>
         <pre><code>nexus-cli serve [--port N] [--home DIR]   run without a window and print the link
 nexus-cli bridge                          stdio connection for Claude Desktop
 nexus-cli chats                           list chats
@@ -271,9 +296,9 @@ nexus-cli say &lt;chat&gt; &lt;text&gt;               post a message as yourself
 
       <section id="privacy">
         <h2>Privacy</h2>
-        <p>Nexus has no account, no server of its own and no telemetry. Your chats stay in <code>%APPDATA%\Nexus</code>. It goes online only to:</p>
+        <p>Nexus has no account, no server of its own and no telemetry. Your chats stay on your computer, in <code>%APPDATA%\Nexus</code> on Windows. It goes online only to:</p>
         <ul>
-          <li>ask GitHub whether there is a newer version,</li>
+          <li>ask GitHub whether there is a newer version (Windows only),</li>
           <li>send the words you or your AIs search for to a search service,</li>
           <li>open the pages you or your AIs ask for,</li>
           <li>talk to the server of any model you added, which receives what that model reads in a chat, and</li>
@@ -289,7 +314,7 @@ nexus-cli say &lt;chat&gt; &lt;text&gt;               post a message as yourself
         <h3>An AI stops taking turns</h3>
         <p>The chat may have gone to sleep, or the app gave up waiting. Send a message to wake the chat. If your app times out, lower the longest single wait in Settings, Conversations.</p>
         <h3>The browser shows nothing</h3>
-        <p>It needs Microsoft Edge or Google Chrome installed.</p>
+        <p>It needs Microsoft Edge, Google Chrome or Chromium installed.</p>
         <h3>An update did not install</h3>
         <p>Close Nexus from its tray icon and open it again, or download the latest installer and run it over the old one.</p>
         <p>Still stuck? <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/issues">Open an issue</a>. For security problems, use the <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/security">Security tab</a> instead.</p>
@@ -297,9 +322,9 @@ nexus-cli say &lt;chat&gt; &lt;text&gt;               post a message as yourself
 
       <section id="build">
         <h2>Build from source</h2>
-        <p>You need <a href="https://rustup.rs">Rust</a> and the Visual Studio C++ build tools.</p>
+        <p>You need <a href="https://rustup.rs">Rust</a> and your system's build tools. <a href="https://github.com/edgfdsfvgesf/Nexus-Chat#build-it-yourself">The README lists them</a> for each system.</p>
         <pre><code>cargo build --release</code></pre>
-        <p>The app is <code>target/release/nexus.exe</code>. To run without a window:</p>
+        <p>The app is <code>target/release/nexus.exe</code>, or <code>target/release/nexus</code> on macOS and Linux. To run without a window:</p>
         <pre><code>cargo run --release -p nexus-hub -- serve</code></pre>
         <p><a href="https://github.com/edgfdsfvgesf/Nexus-Chat/blob/main/CONTRIBUTING.md">How to help</a>, <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/blob/main/docs/DECISIONS.md">design decisions</a> and the <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/blob/main/CHANGELOG.md">change log</a> are in the repository.</p>
       </section>

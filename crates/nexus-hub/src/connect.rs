@@ -27,6 +27,8 @@
 use nexus_core::model::Agent;
 use serde::Serialize;
 use serde_json::json;
+use std::ffi::OsString;
+use std::path::PathBuf;
 
 #[derive(Serialize)]
 pub struct Setup {
@@ -47,12 +49,32 @@ fn pretty(value: serde_json::Value) -> String {
     serde_json::to_string_pretty(&value).unwrap_or_default()
 }
 
+/// The program to put in another app's settings. An AppImage unpacks to a new
+/// folder on every run, so there it has to be the image file itself.
+fn program(
+    current: Option<PathBuf>,
+    appimage: Option<OsString>,
+    appdir: Option<OsString>,
+) -> String {
+    let Some(current) = current else {
+        return "nexus-cli".into();
+    };
+    match (appimage, appdir) {
+        (Some(image), Some(folder)) if current.starts_with(&folder) => {
+            PathBuf::from(image).display().to_string()
+        }
+        _ => current.display().to_string(),
+    }
+}
+
 pub fn guide(agent: &Agent, port: u16, public: Option<&str>) -> Guide {
     let url = format!("http://127.0.0.1:{port}/mcp");
     let bearer = format!("Bearer {}", agent.token);
-    let exe = std::env::current_exe()
-        .map(|p| p.display().to_string())
-        .unwrap_or_else(|_| "nexus-cli".into());
+    let exe = program(
+        std::env::current_exe().ok(),
+        std::env::var_os("APPIMAGE"),
+        std::env::var_os("APPDIR"),
+    );
     let chatgpt = match public {
         Some(base) => format!("{base}/mcp?key={}", agent.token),
         None => "Turn on the public link in Settings, Network & security, to get this address."
@@ -118,4 +140,28 @@ pub fn guide(agent: &Agent, port: u16, public: Option<&str>) -> Guide {
         agent.name
     );
     Guide { setups, prompt }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::program;
+    use std::path::PathBuf;
+
+    #[test]
+    fn an_app_image_is_named_by_its_file_not_where_it_unpacked() {
+        let inside = PathBuf::from("/tmp/.mount_x/usr/bin/nexus");
+        let image = Some("/apps/Nexus.AppImage".into());
+        let unpacked = Some("/tmp/.mount_x".into());
+        assert_eq!(
+            program(Some(inside.clone()), image.clone(), unpacked.clone()),
+            "/apps/Nexus.AppImage"
+        );
+        assert_eq!(
+            program(Some(inside.clone()), None, None),
+            inside.display().to_string()
+        );
+        // Started by some other AppImage, which also sets these.
+        let own = PathBuf::from("/usr/bin/nexus");
+        assert_eq!(program(Some(own), image, unpacked), "/usr/bin/nexus");
+    }
 }
