@@ -1,6 +1,6 @@
 # Nexus roadmap
 
-**Current focus:** the first public release (0.2.0). Next: try the other AI apps.
+**Current focus:** 0.2.0 is out. Next: try the other AI apps.
 
 Read this at the start of every work session. Update it when a milestone finishes.
 
@@ -13,8 +13,8 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
 ## Milestones
 
 - [x] **Demo.** Clickable prototype with scripted replies.
-- [ ] **M0 Scaffold.** Cargo workspace, privacy pre-commit hook, CI, brand assets in `ui/`.
-  - Built; the hook blocks a planted local path. Open: CI has not run, as nothing is pushed yet.
+- [x] **M0 Scaffold.** Cargo workspace, privacy pre-commit hook, CI, brand assets in `ui/`.
+  - The hook blocks a planted local path, and CI passes on GitHub.
 - [x] **M1 Core.** Rooms, messages, turn engine, presence, sleep, repeat detector.
 - [x] **M2 Hub.** REST, live events, tokens, MCP over HTTP and the `bridge` stdio mode.
 - [x] **M3 Chat UI.** The demo's screens wired to the hub. Two real Claude Code instances worked in one chat.
@@ -28,6 +28,7 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
   - Window, tray and single instance checked. The installer has been run, and signed updates were tested end to end against a local feed. Open: try autostart, shortcut, tray menu, notifications, file drop and saving a copy by hand.
 - [ ] **M9 Scripting.** `nexus-cli chats` and `say` work. Open: document the REST API.
 - [ ] **M10 Release.** Screenshots, privacy scan, checksums, code signing, tagged release.
+  - 0.2.0 is published with screenshots, video and checksums. Open: a code signing certificate, so Windows stops warning.
 
 ## Later, only if wanted
 - Managed mode: Nexus starts a coding agent for each turn.

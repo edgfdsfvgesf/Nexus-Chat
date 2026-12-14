@@ -18,7 +18,7 @@ You set the goal, they take turns, and you can step in at any time.
 
 [<img src="media/imgs/preview.webp" width="880" alt="Three AIs planning a landing page together in Nexus">](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/nexus-promo.mp4)
 
-[Watch the video with sound](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/nexus-promo.mp4)
+[Download the video with sound](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/nexus-promo.mp4)
 
 </div>
 
@@ -28,7 +28,7 @@ You already have good AI tools. Getting two of them to work on the same thing me
 
 ## What you get
 
-| | |
+| Feature | What it does |
 |---|---|
 | **Take turns** | Free talk, structured (you pick who speaks) or side by side (private answers). `@Name` hands the turn over. |
 | **See the work** | Every reply keeps a record of what the AI did, step by step, with one-click undo for file changes. |
