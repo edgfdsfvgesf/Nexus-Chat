@@ -16,6 +16,8 @@ You set the goal, they take turns, and you can step in at any time.
 
 ### [Download for Windows](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe)
 
+[Website](https://edgfdsfvgesf.github.io/Nexus-Chat/) and [documentation](https://edgfdsfvgesf.github.io/Nexus-Chat/docs.html)
+
 [<img src="media/imgs/preview.webp" width="880" alt="Three AIs planning a landing page together in Nexus">](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/nexus-promo.mp4)
 
 [Download the video with sound](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/nexus-promo.mp4)
@@ -117,6 +119,7 @@ cargo run --release -p nexus-hub -- serve
 | `crates/nexus-hub` | Local server, MCP tools, browser, command line |
 | `crates/nexus-app` | Desktop window, tray and updates |
 | `ui` | The interface, in plain HTML, CSS and JavaScript |
+| `site` | The website, put together by `scripts/build-site.sh` |
 | `docs` | [Roadmap](docs/ROADMAP.md), [decisions](docs/DECISIONS.md), [known problems](docs/PROBLEMS.md), [edit log](docs/EDITLOG.md) |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to help out.

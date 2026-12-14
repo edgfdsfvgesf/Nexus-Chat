@@ -2,6 +2,13 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-14: website and documentation
+- `site/` holds a home page and a documentation page. `scripts/build-site.sh` adds the screenshots, brand files and the published release's version, size and video; `.github/workflows/pages.yml` publishes on a push to the site and on a new release.
+- The orb and mark drawing moved from `splash.js` to `ui/js/orb.js`, so the app's start-up and the website draw the same thing. On the home page, scrolling gathers the orb into the mark.
+- The documentation claims only what the code does, and says which AI apps have not been tried.
+- Checked in headless Edge at phone, laptop and desktop sizes, with reduced motion, tabs, search and no console errors; the app's start-up timed the same before and after the move.
+- Not covered: other browsers and real phones.
+
 ## 2026-12-13: start-up sound and a smoother start
 - Drawing the orb took 13 ms a frame. What does not change is now worked out once and the waves come from sum formulas, so no pixel needs a sine or a new array: 4 ms.
 - The clock starts after the app underneath is drawn and a slow frame holds it, not skips it. Dots fade at their threshold, each covers whole screen pixels, and the solid mark no longer sits 2 px off the dots.

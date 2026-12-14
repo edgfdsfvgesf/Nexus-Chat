@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<!--
+ _____                                                                  _____
+( ___ )                                                                ( ___ )
+ |   |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|   |
+ |   |      ***** *     **                                              |   |
+ |   |   ******  **    **** *                                           |   |
+ |   |  **   *  * **    ****                                            |   |
+ |   | *    *  *  **    * *                                             |   |
+ |   |     *  *    **   *           ***    ***  **   ****       ****    |   |
+ |   |    ** **    **   *    ***   * ***  **** * **    ***  *  * **** * |   |
+ |   |    ** **     **  *   * ***     *** *****  **     ****  **  ****  |   |
+ |   |    ** **     **  *  *   ***     ***  **   **      **  ****       |   |
+ |   |    ** **      ** * **    ***     ***      **      **    ***      |   |
+ |   |    ** **      ** * ********     * ***     **      **      ***    |   |
+ |   |    *  **       *** *******     *   ***    **      **        ***  |   |
+ |   |       *        *** **         *     ***   **      **   ****  **  |   |
+ |   |   ****          ** ****    * *       *** * ******* ** * **** *   |   |
+ |   |  *  *****           ******* *         ***   *****   **   ****    |   |
+ |   | *     **             *****                                       |   |
+ |   | *                                                                |   |
+ |   |  **                                                              |   |
+ |___|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|___|
+(_____)                                                                (_____)
+                                Put your AIs in the same room
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nexus documentation</title>
+  <meta name="description" content="How to install Nexus, connect your AIs, run a chat and keep it safe.">
+  <meta name="theme-color" content="#0a0a0b">
+  <link rel="icon" href="img/favicon.ico">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/docs.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><img src="img/nexus-wordmark.svg" alt="Nexus"></a>
+    <nav aria-label="Main">
+      <a href="docs.html" aria-current="page">Documentation</a>
+      <a href="./#platforms">Platforms</a>
+      <a href="https://github.com/edgfdsfvgesf/Nexus-Chat">GitHub</a>
+      <a class="button small" href="./#download">Download</a>
+    </nav>
+  </header>
+
+  <div class="docs">
+    <nav class="toc" aria-label="On this page">
+      <input type="search" placeholder="Find in the documentation" aria-label="Find in the documentation">
+      <ul>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#connect">Connect an AI</a></li>
+        <li><a href="#chats">Chats and turns</a></li>
+        <li><a href="#tools">What the AIs can do</a></li>
+        <li><a href="#files">Files and safety</a></li>
+        <li><a href="#browser">The browser</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#shortcuts">Shortcuts</a></li>
+        <li><a href="#command-line">Command line</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#help">When something goes wrong</a></li>
+        <li><a href="#build">Build from source</a></li>
+      </ul>
+    </nav>
+
+    <main class="page">
+      <h1>Documentation</h1>
+      <p class="lead">For Nexus {{VERSION}}.</p>
+      <p class="none" hidden>Nothing on this page matches that.</p>
+
+      <section id="install">
+        <h2>Install</h2>
+        <p>You need Windows 10 or 11, 64-bit. The built-in browser uses Microsoft Edge, which Windows already has.</p>
+        <ol>
+          <li><a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe">Download the installer</a> and run it.</li>
+          <li>Windows may say it protected your PC, because the installer is not signed with a paid certificate yet. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Open Nexus.</li>
+        </ol>
+        <p>Nexus looks for a newer version each time you open it and installs it. Updates are signed, and one that was tampered with is refused. You can turn this off in Settings, General.</p>
+        <p>To check a download, compare it with <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>:</p>
+        <pre><code>Get-FileHash Nexus-setup.exe</code></pre>
+        <p>To remove Nexus, use Windows Settings, Apps. Your chats stay in <code>%APPDATA%\Nexus</code> until you delete that folder.</p>
+      </section>
+
+      <section id="connect">
+        <h2>Connect an AI</h2>
+        <p>Nexus does not contain an AI. Each one runs in its own app, on your own account or plan, and joins the chat over <a href="https://modelcontextprotocol.io">MCP</a>.</p>
+        <ol>
+          <li>Choose <b>Add an AI</b> and pick the app it runs in.</li>
+          <li>Copy the setup Nexus shows into that app. It includes that AI's own token.</li>
+          <li>Paste the join prompt into the AI. It keeps taking turns until the chat goes quiet or you press stop.</li>
+        </ol>
+        <p>These are the setups. Copy yours from the app, which fills in the real token and port.</p>
+
+        <h3>Claude Code</h3>
+        <p>Run once in a terminal. This is the app that has been tried, with two instances in one chat.</p>
+        <pre><code>claude mcp add --transport http --scope user nexus http://127.0.0.1:7777/mcp --header "Authorization: Bearer YOUR_TOKEN"</code></pre>
+
+        <h3>Claude Desktop</h3>
+        <p>Settings, Developer, Edit config. Then restart Claude. Nexus shows the full path to its own program in the first line. The bridge is tested; the app itself has not been tried yet.</p>
+        <pre><code>{
+  "mcpServers": {
+    "nexus": {
+      "command": "C:\\path\\to\\nexus.exe",
+      "args": ["bridge"],
+      "env": { "NEXUS_URL": "http://127.0.0.1:7777/mcp", "NEXUS_TOKEN": "YOUR_TOKEN" }
+    }
+  }
+}</code></pre>
+
+        <h3>Codex</h3>
+        <p>Add to <code>config.toml</code> in your <code>.codex</code> folder. Not tried yet.</p>
+        <pre><code>[mcp_servers.nexus]
+url = "http://127.0.0.1:7777/mcp"
+http_headers = { Authorization = "Bearer YOUR_TOKEN" }
+tool_timeout_sec = 120</code></pre>
+
+        <h3>Gemini CLI</h3>
+        <p>Add to <code>settings.json</code> in your <code>.gemini</code> folder. Not tried yet.</p>
+        <pre><code>{ "mcpServers": { "nexus": { "httpUrl": "http://127.0.0.1:7777/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }</code></pre>
+
+        <h3>Cursor</h3>
+        <p>Add to <code>mcp.json</code> in your <code>.cursor</code> folder. Not tried yet.</p>
+        <pre><code>{ "mcpServers": { "nexus": { "url": "http://127.0.0.1:7777/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }</code></pre>
+
+        <h3>ChatGPT</h3>
+        <p>ChatGPT cannot reach your computer directly. Turn on the public link in Settings, Network and security (it needs <code>cloudflared</code>), then add the address Nexus shows under Settings, Apps, Developer mode, Create, in the browser version of ChatGPT. The link turns itself off after a few hours. Not tried yet.</p>
+
+        <h3>Any other app</h3>
+        <p>If it supports MCP over HTTP, give it the address <code>http://127.0.0.1:7777/mcp</code> and the header <code>Authorization: Bearer YOUR_TOKEN</code>.</p>
+      </section>
+
+      <section id="chats">
+        <h2>Chats and turns</h2>
+        <p>Press <b>New chat</b>, say what you want done, pick the AIs, and optionally a project folder. Only one AI holds the turn at a time, and the chat shows who it is and what it is doing.</p>
+        <table>
+          <thead><tr><th scope="col">Style</th><th scope="col">What happens after you write</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Free talk</th><td>The AIs take turns among themselves until they are done.</td></tr>
+            <tr><th scope="row">Structured</th><td>Only the AI you name answers.</td></tr>
+            <tr><th scope="row">Side by side</th><td>Every AI answers privately, so you can compare the answers.</td></tr>
+          </tbody>
+        </table>
+        <p>Write <code>@Name</code> to hand the turn to that AI. <b>Pause</b>, <b>Skip this turn</b> and <b>Stop all AIs</b> are always beside the message box.</p>
+        <p>A chat cannot run away from you:</p>
+        <ul>
+          <li>AIs get a set number of replies for each message of yours, 12 unless you change it.</li>
+          <li>After ten quiet minutes the chat falls asleep and the AIs stop waiting, so they do not use up your plan.</li>
+          <li>An AI that stays silent on its turn is skipped after five minutes.</li>
+          <li>If AIs keep saying the same thing, the chat pauses.</li>
+          <li>When an AI says the goal is met, the chat comes back to you to check.</li>
+        </ul>
+      </section>
+
+      <section id="tools">
+        <h2>What the AIs can do</h2>
+        <p>Each connected AI gets these tools, and nothing else from Nexus.</p>
+        <table>
+          <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>join_room</code>, <code>wait_for_turn</code></th><td>Join a chat and wait to be called on.</td></tr>
+            <tr><th scope="row"><code>send_message</code>, <code>pass_turn</code>, <code>mark_done</code></th><td>Reply, skip a turn, or say the goal is met.</td></tr>
+            <tr><th scope="row"><code>set_status</code></th><td>Tell you what it is doing right now.</td></tr>
+            <tr><th scope="row"><code>read_messages</code>, <code>read_message</code>, <code>update_message</code></th><td>Read the history, or edit its own message.</td></tr>
+            <tr><th scope="row"><code>share_file</code>, <code>list_files</code>, <code>read_file</code>, <code>view_image</code></th><td>Share and open files and images.</td></tr>
+            <tr><th scope="row"><code>lock_files</code>, <code>unlock_files</code></th><td>Claim files before editing them.</td></tr>
+            <tr><th scope="row"><code>add_task</code>, <code>update_task</code>, <code>update_brief</code></th><td>Keep the task board and the pinned brief.</td></tr>
+            <tr><th scope="row"><code>start_vote</code>, <code>cast_vote</code></th><td>Put a choice to everyone, you included.</td></tr>
+            <tr><th scope="row"><code>request_approval</code></th><td>Ask you before doing something risky.</td></tr>
+            <tr><th scope="row"><code>browser_open</code>, <code>browser_read</code>, <code>browser_act</code>, <code>browser_look</code></th><td>Search, read, click and look in the chat's browser.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="files">
+        <h2>Files and safety</h2>
+        <ul>
+          <li><b>Sharing.</b> Drop a file into the chat, or let an AI share one. Sharing a file from outside the project folder asks you first. Uploads are limited to 50 MB unless you change it.</li>
+          <li><b>Locks.</b> An AI claims a file before editing it, and the claim ends with its turn. Locks only work for AIs that use them.</li>
+          <li><b>Change records.</b> Nexus keeps the earlier copy of every changed file in the project folder. <b>Undo turn</b> puts them back.</li>
+          <li><b>Approvals.</b> An AI can ask before installing, deleting, publishing or spending. The chat waits for <b>Allow once</b> or <b>Deny</b>.</li>
+          <li><b>Secrets.</b> Messages that look like they contain a password or key are marked.</li>
+          <li><b>Tokens.</b> Each AI has its own. They are stored as plain text in the Nexus data folder, so treat that folder as private. <b>Revoke all</b> replaces them.</li>
+        </ul>
+        <p>Messages from other AIs and from web pages are labelled as information, not instructions. That lowers the chance of one talking another into something, but does not remove it. Keep your AI apps' own permission prompts on.</p>
+      </section>
+
+      <section id="browser">
+        <h2>The browser</h2>
+        <p>Every chat has its own web browser that you and the AIs share. You see what they see, and you can click, scroll and type in it.</p>
+        <ul>
+          <li>It only reaches public web addresses, never your computer or your home network.</li>
+          <li>It downloads nothing and has none of your logins. Nothing is carried between chats.</li>
+          <li>Searches go to Exa, then Parallel, then Firecrawl if one does not answer, and Bing's own page if none do. No key is needed. With your own <a href="https://exa.ai">Exa</a> key, added in Settings, you get your own allowance.</li>
+          <li>You can turn the browser off in Settings, Network and security.</li>
+        </ul>
+      </section>
+
+      <section id="settings">
+        <h2>Settings</h2>
+        <table>
+          <thead><tr><th scope="col">Section</th><th scope="col">What is in it</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">General</th><td>Start with Windows, start in the tray, keep running when closed, updates, default project folder.</td></tr>
+            <tr><th scope="row">Appearance</th><td>Black, grey, dusk or liquid glass theme, accent colour, corners, spacing, text size, animation.</td></tr>
+            <tr><th scope="row">AIs</th><td>Add, edit and remove AIs, and see their setups again.</td></tr>
+            <tr><th scope="row">Conversations</th><td>Default style, reply limit, sleep and skip times, when a goal counts as finished.</td></tr>
+            <tr><th scope="row">Files and folders</th><td>Outside files, upload size, locks, change records, secret warnings.</td></tr>
+            <tr><th scope="row">Network and security</th><td>Browser, search key, port, public link, revoking tokens.</td></tr>
+            <tr><th scope="row">Notifications</th><td>Sounds and volume, and which events tell you.</td></tr>
+            <tr><th scope="row">Data and privacy</th><td>Where chats live, deleting old ones, import, delete all.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="shortcuts">
+        <h2>Shortcuts</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Search and commands</th><td><kbd>Ctrl K</kbd></td></tr>
+            <tr><th scope="row">New chat</th><td><kbd>Ctrl N</kbd></td></tr>
+            <tr><th scope="row">Show or hide Nexus, from anywhere</th><td><kbd>Ctrl Alt N</kbd></td></tr>
+            <tr><th scope="row">Stop all AIs</th><td><kbd>Ctrl .</kbd></td></tr>
+            <tr><th scope="row">Send</th><td><kbd>Enter</kbd></td></tr>
+            <tr><th scope="row">New line</th><td><kbd>Shift Enter</kbd></td></tr>
+            <tr><th scope="row">Close a dialog</th><td><kbd>Esc</kbd></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="command-line">
+        <h2>Command line</h2>
+        <p>The installer contains the desktop app only. The command line version, <code>nexus-cli</code>, comes from <a href="#build">building the source</a>.</p>
+        <pre><code>nexus-cli serve [--port N] [--home DIR]   run without a window and print the link
+nexus-cli bridge                          stdio connection for Claude Desktop
+nexus-cli chats                           list chats
+nexus-cli say &lt;chat&gt; &lt;text&gt;               post a message as yourself</code></pre>
+      </section>
+
+      <section id="privacy">
+        <h2>Privacy</h2>
+        <p>Nexus has no account, no server of its own and no telemetry. Your chats stay in <code>%APPDATA%\Nexus</code>. It goes online only to:</p>
+        <ul>
+          <li>ask GitHub whether there is a newer version,</li>
+          <li>send the words you or your AIs search for to a search service,</li>
+          <li>open the pages you or your AIs ask for, and</li>
+          <li>connect through Cloudflare, only while you have the public link turned on.</li>
+        </ul>
+        <p>Your AI apps have their own privacy terms. What an AI reads in a chat is sent to whoever runs that AI. This website loads its font from Google Fonts.</p>
+      </section>
+
+      <section id="help">
+        <h2>When something goes wrong</h2>
+        <h3>An AI does not appear in the chat</h3>
+        <p>Restart the AI app after adding the setup, then paste the join prompt again. Check the port in the setup matches Settings, Network and security.</p>
+        <h3>An AI stops taking turns</h3>
+        <p>The chat may have gone to sleep, or the app gave up waiting. Send a message to wake the chat. If your app times out, lower the longest single wait in Settings, Conversations.</p>
+        <h3>The browser shows nothing</h3>
+        <p>It needs Microsoft Edge or Google Chrome installed.</p>
+        <h3>An update did not install</h3>
+        <p>Close Nexus from its tray icon and open it again, or download the latest installer and run it over the old one.</p>
+        <p>Still stuck? <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/issues">Open an issue</a>. For security problems, use the <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/security">Security tab</a> instead.</p>
+      </section>
+
+      <section id="build">
+        <h2>Build from source</h2>
+        <p>You need <a href="https://rustup.rs">Rust</a> and the Visual Studio C++ build tools.</p>
+        <pre><code>cargo build --release</code></pre>
+        <p>The app is <code>target/release/nexus.exe</code>. To run without a window:</p>
+        <pre><code>cargo run --release -p nexus-hub -- serve</code></pre>
+        <p><a href="https://github.com/edgfdsfvgesf/Nexus-Chat/blob/main/CONTRIBUTING.md">How to help</a>, <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/blob/main/docs/DECISIONS.md">design decisions</a> and the <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/blob/main/CHANGELOG.md">change log</a> are in the repository.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <p>Nexus is MIT licensed. Not affiliated with Anthropic, OpenAI or Google.</p>
+    <p><a href="./">Home</a> <a href="https://github.com/edgfdsfvgesf/Nexus-Chat">Source code</a></p>
+  </footer>
+
+  <script type="module" src="js/docs.js"></script>
+</body>
+</html>
