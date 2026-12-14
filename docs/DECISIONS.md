@@ -18,3 +18,6 @@
 | 14 | Show and hide with Ctrl Alt N | Ctrl Alt Space is already Claude Desktop's quick entry. |
 | 15 | Search goes to search services made for AI (Exa, Parallel, Firecrawl), not a scraped search page | Search engines turned the built-in browser away or returned weak results. These answer without an account; an Exa key is optional. |
 | 16 | The built-in browser is the installed Edge, not a downloaded one | Nothing extra to download or keep patched. |
+| 17 | macOS and Linux ship as untested betas with the updater off | Signing updates for them means putting the key where the build runs, which is the owner's call. |
+| 18 | On macOS and Linux a small shell ends the browser with Nexus | There are no job objects there. The shell waits on a pipe that closes however Nexus ends. |
+| 19 | Each sound ships as Ogg and MP3 | Older macOS web views cannot read Ogg. MP3 adds about 130 kB. |

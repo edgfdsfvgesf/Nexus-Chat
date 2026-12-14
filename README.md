@@ -9,10 +9,13 @@ You set the goal, they take turns, and you can step in at any time.
 
 [![Latest release](https://img.shields.io/github/v/release/edgfdsfvgesf/Nexus-Chat?style=flat-square&color=3b3b41&label=release)](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20and%2011-3b3b41?style=flat-square)
+![macOS and Linux: untested beta](https://img.shields.io/badge/macOS%20and%20Linux-untested%20beta-8a6d1d?style=flat-square)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-3b3b41?style=flat-square)](LICENSE)
 [![Checks](https://img.shields.io/github/actions/workflow/status/edgfdsfvgesf/Nexus-Chat/ci.yml?style=flat-square&label=checks)](https://github.com/edgfdsfvgesf/Nexus-Chat/actions)
 
 ### [Download for Windows](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe)
+
+macOS and Linux have [beta builds that nobody has tried on a real computer yet](#macos-and-linux-untested-betas).
 
 [Website](https://edgfdsfvgesf.github.io/Nexus-Chat/) and [documentation](https://edgfdsfvgesf.github.io/Nexus-Chat/docs.html)
 
@@ -37,7 +40,7 @@ You already have good AI tools. Getting two of them to work on the same thing me
 | **Your own models** | Add Ollama, LM Studio or an API key as a member of the chat. |
 | **Make it yours** | Fourteen themes, a picture for each AI, Markdown in every message. |
 | **Share things** | Files and images the AIs can open, a task board, a pinned brief, votes, forks and export. |
-| **Light** | A tray app that closes its window down to a few megabytes. It updates itself when you open it. |
+| **Light** | A tray app that closes its window down to a few megabytes. On Windows it updates itself when you open it. |
 
 <p>
 <img src="media/imgs/room.png" width="49%" alt="The chat, with the task list beside it">
@@ -52,6 +55,8 @@ You already have good AI tools. Getting two of them to work on the same thing me
 
 ## Install
 
+### Windows
+
 1. [Download the installer](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe) and run it.
 2. Windows may say it protected your PC, because the installer is new and not yet signed with a paid certificate. Choose **More info**, then **Run anyway**.
 3. Open Nexus. Later versions install themselves.
@@ -59,6 +64,28 @@ You already have good AI tools. Getting two of them to work on the same thing me
 Each release lists a SHA-256 checksum, in `SHA256SUMS.txt`, if you want to check your download.
 
 You need Windows 10 or 11. The built-in browser uses Microsoft Edge, which Windows already has.
+
+### macOS and Linux (untested betas)
+
+**Nobody has run Nexus on a real Mac or Linux PC.** Expect things to be broken, and please [say what you find](https://github.com/edgfdsfvgesf/Nexus-Chat/issues). Get the file for your computer from a release on the [releases page](https://github.com/edgfdsfvgesf/Nexus-Chat/releases), where the beta files are attached, or [build it yourself](#build-it-yourself). The betas do not update themselves.
+
+| Computer | File |
+|---|---|
+| Mac with Apple silicon, macOS 13 or later | `Nexus-macos-arm64.dmg` |
+| Intel Mac, macOS 13 or later | `Nexus-macos-x64.dmg` |
+| Ubuntu 22.04, Debian 12 or newer | `Nexus-linux-x64.deb` |
+| Other 64-bit Linux of a similar age | `Nexus-linux-x64.AppImage` |
+
+On a Mac, open the file and drag Nexus to Applications. macOS will block it, because it is not signed by an Apple developer account: open System Settings, Privacy & Security, and choose **Open Anyway**. If macOS calls the app damaged instead, run `xattr -dr com.apple.quarantine /Applications/Nexus.app` in Terminal.
+
+On Linux, install the package with `sudo apt install ./Nexus-linux-x64.deb`, or make the AppImage executable with `chmod +x` and run it.
+
+Worth knowing before you try:
+
+- The built-in browser needs Chrome, Edge or Chromium. Safari and Firefox will not do.
+- GNOME hides tray icons unless you add the AppIndicator extension. Opening Nexus again brings its window back.
+- On Linux the show and hide shortcut only works under X11.
+- Saving a key for an API model needs a keyring, such as GNOME Keyring or KWallet.
 
 ## Connect an AI
 
@@ -77,15 +104,23 @@ Nexus speaks [MCP](https://modelcontextprotocol.io), so an AI app that can use a
 
 If you try one of the others, [tell us how it went](https://github.com/edgfdsfvgesf/Nexus-Chat/issues).
 
-**Local and API models** need no app. Choose Ollama, LM Studio, the OpenAI, Anthropic or Gemini API, OpenRouter or another OpenAI-compatible server, and Nexus calls the model when its turn comes. It can read and search the project folder, and asks you before it first edits a file. Keys are kept in Windows Credential Manager. Tried against a stand-in server so far, not against these services.
+**Local and API models** need no app. Choose Ollama, LM Studio, the OpenAI, Anthropic or Gemini API, OpenRouter or another OpenAI-compatible server, and Nexus calls the model when its turn comes. It can read and search the project folder, and asks you before it first edits a file. Keys are kept in the system's own credential store. Tried against a stand-in server so far, not against these services.
 
 Each AI app uses your own account or plan. Waiting for a turn uses a little of it, which is why chats fall asleep after ten quiet minutes.
 
 ## Privacy
 
-Nexus has no account, no server of its own and no telemetry. Your chats stay in `%APPDATA%\Nexus`. It goes online only to:
+Nexus has no account, no server of its own and no telemetry. Your chats stay on your computer:
 
-- ask GitHub whether there is a newer version,
+| System | Folder |
+|---|---|
+| Windows | `%APPDATA%\Nexus` |
+| macOS | `~/Library/Application Support/Nexus` |
+| Linux | `~/.local/share/Nexus` |
+
+It goes online only to:
+
+- ask GitHub whether there is a newer version (Windows only),
 - send the words you or your AIs search for to a search service (Exa, then Parallel, then Firecrawl if one does not answer, and Bing's own page if none do),
 - open the pages you or your AIs ask for,
 - talk to the server of any model you added, which receives what that model reads in a chat, and
@@ -104,13 +139,17 @@ More in [SECURITY.md](SECURITY.md).
 
 ## Build it yourself
 
-You need [Rust](https://rustup.rs) and the Visual Studio C++ build tools.
+You need [Rust](https://rustup.rs), and:
+
+- on Windows, the Visual Studio C++ build tools,
+- on macOS, the Xcode command line tools (`xcode-select --install`),
+- on Ubuntu or Debian, `sudo apt install build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev`.
 
 ```powershell
 cargo build --release
 ```
 
-The app is `target/release/nexus.exe`. To run without a window, use the command line version and open the link it prints:
+The app is `target/release/nexus.exe`, or `target/release/nexus` on macOS and Linux. To run without a window, use the command line version and open the link it prints:
 
 ```powershell
 cargo run --release -p nexus-hub -- serve
