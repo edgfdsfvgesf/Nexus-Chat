@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Links to the Nexus Studio YouTube channel on the website, in the README and under Settings, About.
 - A first-run setup for theme, how chats run, sound and your first AIs, with an optional tour. Run it again from Settings, About.
 - Connect Claude Code or Codex in one click, and a guided first chat.
 - Think together: every AI gives a first take at once, then they build on each other. Switch it on per chat.

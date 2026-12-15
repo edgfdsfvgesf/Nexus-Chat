@@ -2,6 +2,10 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-16: YouTube channel
+- The channel (Nexus Studio, @BuildWithNexus) was read in the browser: a 34 second video, one Short and the description, whose links are the site, the setup guide, the source and the issues page. The links point at the channel, not at single videos, so they do not go stale.
+- Linked from the home page (under the video and in the questions), the footers of the home, documentation and changes pages, the README, and Settings, About. Nothing is loaded from YouTube; they are plain links, and the app opens them in the default browser.
+
 ## 2026-12-15: setup, think together, previews, easter egg, branding, demo
 - First run: `views/welcome.js` (theme, how chats run, sound, bring your AIs) and `components/tour.js`; `General.welcomed` remembers it. Connecting Claude Code or Codex runs their own `mcp add` for you (`nexus-hub/src/install.rs`).
 - Chats can be changed after they start (`engine/teamwork.rs`: rename, members, leave), with a folder picker (`folders.rs`, `components/folders.js`), saved teams, review rounds and a branch per task (`git.rs`). Models stream their replies and count usage against a token or dollar limit (`models/`, `usage.rs`).

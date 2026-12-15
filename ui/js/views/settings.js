@@ -258,6 +258,7 @@ const TABS = {
     line("Nexus", `Version ${S.data.version}`, h("img", { src: "/brand/nexus-icon.png", alt: "", style: "width:34px;border-radius:var(--r-s)" })),
     updateLine(),
     setupLine(),
+    line("Videos", "Short clips and setup walkthroughs.", h("a", { class: "btn", href: "https://www.youtube.com/@BuildWithNexus", target: "_blank", rel: "noreferrer noopener" }, "Open YouTube")),
     line("Licence", null, h("span", {}, "MIT")))],
 };
 

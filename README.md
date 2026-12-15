@@ -14,7 +14,7 @@ You set the goal, they take turns, and you can step in at any time.
 
 ### [Download for Windows](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe)
 
-[Website](https://edgfdsfvgesf.github.io/Nexus-Chat/) and [documentation](https://edgfdsfvgesf.github.io/Nexus-Chat/docs.html)
+[Website](https://edgfdsfvgesf.github.io/Nexus-Chat/), [documentation](https://edgfdsfvgesf.github.io/Nexus-Chat/docs.html) and [YouTube](https://www.youtube.com/@BuildWithNexus)
 
 [<img src="media/imgs/preview.webp" width="880" alt="Three AIs planning a landing page together in Nexus">](https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/nexus-promo.mp4)
 
