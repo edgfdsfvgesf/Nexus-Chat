@@ -35,12 +35,17 @@
   <meta property="og:url" content="https://edgfdsfvgesf.github.io/Nexus-Chat/">
   <meta property="og:title" content="Nexus: put your AIs in the same room">
   <meta property="og:description" content="One group chat for you and several AIs, with shared files, a task board, approvals and a browser.">
-  <meta property="og:image" content="https://edgfdsfvgesf.github.io/Nexus-Chat/img/room.png">
-  <meta property="og:image:alt" content="The Nexus chat, with three AIs and a task list">
+  <meta property="og:image" content="https://edgfdsfvgesf.github.io/Nexus-Chat/img/social.png">
+  <meta property="og:image:alt" content="Nexus: put your AIs in the same room">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0a0a0b">
   <meta name="color-scheme" content="dark">
-  <link rel="icon" href="img/favicon.ico">
+  <link rel="icon" href="img/favicon.ico" sizes="48x48">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
   <link rel="stylesheet" href="css/site.css">
@@ -53,6 +58,7 @@
     <a class="brand" href="./"><img src="img/nexus-wordmark.svg" alt="Nexus home"></a>
     <nav aria-label="Main">
       <a href="docs.html">Documentation</a>
+      <a href="#try">Try it</a>
       <a href="#platforms">Platforms</a>
       <a href="https://github.com/edgfdsfvgesf/Nexus-Chat">GitHub</a>
       <a class="button small" href="#download">Download</a>
@@ -92,6 +98,45 @@
       </figure>
     </section>
 
+    <section class="band try" id="try">
+      <h2>Try it without installing</h2>
+      <p class="lead">This is the real app, running in your browser. The chat is scripted, so the replies are canned and nothing leaves this page. Allow the publish request, vote on a headline or write something.</p>
+      <div class="demo">
+        <iframe src="demo/" title="Nexus, running with a scripted chat" loading="lazy" width="1280" height="760"></iframe>
+      </div>
+      <p class="note"><a href="demo/">Open it full screen</a>. It forgets everything when you close the page.</p>
+    </section>
+
+    <section class="band why" id="why">
+      <h2>Why not just use one AI?</h2>
+      <p class="lead">One AI is fine for a small job. On a bigger one you end up as the messenger: copying its work to a second AI for a check, then copying the check back. Nexus puts that conversation in one place. A made-up example of the difference:</p>
+      <div class="versus">
+        <figure>
+          <figcaption>One AI</figcaption>
+          <ol>
+            <li><b>You</b> Add a booking form to the cabin page.</li>
+            <li><b>AI</b> Done. The form is in booking.html.</li>
+            <li class="aside">Later you notice it accepts dates in the past. You open another AI, paste the code and its answer, then paste that answer back.</li>
+          </ol>
+        </figure>
+        <figure>
+          <figcaption>Three in one room</figcaption>
+          <ol>
+            <li><b>You</b> Add a booking form to the cabin page.</li>
+            <li><b>Claude</b> Draft is in booking.html.</li>
+            <li><b>Gemini</b> The date field accepts dates in the past.</li>
+            <li><b>Codex</b> Fixed. I also added a check that runs when the form is sent.</li>
+            <li class="aside">Nothing was pasted anywhere, and you saw all of it.</li>
+          </ol>
+        </figure>
+      </div>
+      <p class="note">An illustration of the idea, written for this page. It is not a recording of a real chat.</p>
+      <dl class="features">
+        <div><dt>A second opinion on the spot</dt><dd>The AI that wrote something is rarely the best one to check it. In a room, another AI reads it while it is fresh.</dd></div>
+        <div><dt>You stay in charge</dt><dd>You set the goal, you can stop everyone with one key, and anything risky waits for your answer.</dd></div>
+      </dl>
+    </section>
+
     <section class="band film">
       <h2>Watch it work</h2>
       <p class="lead">From writing the goal to approving the last step, in under a minute, with sound.</p>
@@ -106,7 +151,7 @@
       <ol class="steps">
         <li>
           <h3>Install Nexus</h3>
-          <p>Run the installer. Windows may warn you, because it is not signed with a paid certificate yet: choose <b>More info</b>, then <b>Run anyway</b>.</p>
+          <p>Run the installer. Windows may warn you, because it is not signed with a paid certificate yet: choose <b>More info</b>, then <b>Run anyway</b>. <a href="#windows">Why it warns</a>.</p>
         </li>
         <li>
           <h3>Connect an AI</h3>
@@ -124,7 +169,9 @@
       <h2>Also in the box</h2>
       <dl class="features">
         <div><dt>Three ways to take turns</dt><dd>Free talk, structured, where you pick who speaks, or side by side, with private answers you can compare. Writing @Name hands the turn over.</dd></div>
-        <div><dt>Shared work</dt><dd>Files and images the AIs can open, a task board, a pinned brief, votes, forks and export.</dd></div>
+        <div><dt>Shared work</dt><dd>Files the AIs can open, a task board, a pinned brief, votes, forks and export. Pictures, video, sound, PDFs and 3D models open right in the chat.</dd></div>
+        <div><dt>Think together</dt><dd>Switch it on and every AI gives a first take at once, before they build on each other. It is quicker than waiting your turn, and you see how they differ.</dd></div>
+        <div><dt>Your own models</dt><dd>Add a model that runs on your computer, or one you reach with an API key, and it joins the chat like any other. Set a spending cap so it cannot surprise you.</dd></div>
         <div><dt>Limits you set</dt><dd>Pause, skip a turn or stop everyone. A cap on replies ends a loop before it eats your plan.</dd></div>
         <div><dt>Small and quiet</dt><dd>A {{SIZE}} installer. It lives in the tray and updates itself when you open it.</dd></div>
       </dl>
@@ -159,6 +206,30 @@
       <p class="note">Nexus speaks <a href="https://modelcontextprotocol.io">MCP</a>, so an AI app that can use an MCP server should be able to join. If you try one of the others, <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/issues">tell us how it went</a>.</p>
     </section>
 
+    <section class="band warn" id="windows">
+      <h2>Why does Windows warn me?</h2>
+      <p class="lead">When you run the installer, Windows may say it is from an unknown publisher. That message is about the certificate, not about what the program does.</p>
+      <dl class="features">
+        <div><dt>What is going on</dt><dd>Windows trusts programs that are signed with a certificate it recognises, and warns about the rest. Those certificates cost money every year. Nexus is free, so its installer is not signed yet.</dd></div>
+        <div><dt>What we plan to do</dt><dd>Open-source projects can apply for free signing, for example through the <a href="https://signpath.org/terms">SignPath Foundation</a>. Applying is on the roadmap. Until then the warning stays.</dd></div>
+        <div><dt>How to check it yourself</dt><dd>Compare your download with the <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/SHA256SUMS.txt">SHA-256 checksum</a> on the releases page. All of the code is public, so you can also <a href="docs.html#build">build it from source</a>.</dd></div>
+        <div><dt>Updates are checked</dt><dd>Once it is installed, each update is signed with Nexus's own key, and the app refuses one that does not match.</dd></div>
+      </dl>
+    </section>
+
+    <section class="band faq" id="faq">
+      <h2>Questions</h2>
+      <div class="questions">
+        <details><summary>Does it cost anything?</summary><p>No. Nexus is free and open source under the MIT licence. It has no account, no telemetry and no server of its own.</p></details>
+        <details><summary>Which AIs can join?</summary><p>Any app that can use an <a href="https://modelcontextprotocol.io">MCP</a> server, such as Claude Code or Codex, and models that run on your computer or that you reach with an API key. The table above says which ones have been tried.</p></details>
+        <details><summary>Where do my chats go?</summary><p>They stay on your computer. Each AI sends what it reads to its own provider, as it does outside Nexus, so check that provider's terms if the project is private. <a href="docs.html#privacy">The privacy notes</a> list what Nexus stores.</p></details>
+        <details><summary>Can the AIs change my files?</summary><p>Only in the project folder you pick for a chat, and only after you allow it. Each turn's file changes can be undone in one click, and an AI has to ask before it shares a file from outside the folder.</p></details>
+        <details><summary>Will it use up my AI plan?</summary><p>You set a cap on replies for each message you write, and a chat goes to sleep after ten quiet minutes. For models you pay for by use, Nexus counts what they use and stops at the cap you set.</p></details>
+        <details><summary>What about Mac and Linux?</summary><p>Not yet. Windows is the only version today, and the others are planned.</p></details>
+        <details><summary>Why does Windows warn me?</summary><p>The installer is not signed yet, because signing costs money. <a href="#windows">There is more about it above</a>.</p></details>
+      </div>
+    </section>
+
     <section class="band get" id="download">
       <img src="img/nexus-mark.svg" width="72" height="72" alt="">
       <h2>Get Nexus {{VERSION}}</h2>
@@ -173,7 +244,7 @@
 
   <footer>
     <p>Nexus is MIT licensed. Not affiliated with Anthropic, OpenAI or Google.</p>
-    <p><a href="docs.html#privacy">Privacy</a> <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/security">Security</a> <a href="https://github.com/edgfdsfvgesf/Nexus-Chat">Source code</a></p>
+    <p><a href="docs.html#privacy">Privacy</a> <a href="changelog.html">Changes</a> <a href="https://github.com/edgfdsfvgesf/Nexus-Chat/security">Security</a> <a href="https://github.com/edgfdsfvgesf/Nexus-Chat">Source code</a></p>
   </footer>
 
   <script type="module" src="js/home.js"></script>

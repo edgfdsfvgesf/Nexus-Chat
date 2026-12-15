@@ -35,11 +35,16 @@
   <meta property="og:url" content="https://edgfdsfvgesf.github.io/Nexus-Chat/docs.html">
   <meta property="og:title" content="Nexus documentation">
   <meta property="og:description" content="How to install Nexus, connect your AIs, run a chat and keep it safe.">
-  <meta property="og:image" content="https://edgfdsfvgesf.github.io/Nexus-Chat/img/room.png">
+  <meta property="og:image" content="https://edgfdsfvgesf.github.io/Nexus-Chat/img/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0a0a0b">
   <meta name="color-scheme" content="dark">
-  <link rel="icon" href="img/favicon.ico">
+  <link rel="icon" href="img/favicon.ico" sizes="48x48">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
   <link rel="stylesheet" href="css/site.css">
@@ -90,10 +95,10 @@
 
       <section id="install">
         <h2>Install</h2>
-        <p>You need Windows 10 or 11, 64-bit. The built-in browser uses Microsoft Edge, which Windows already has.</p>
+        <p>You need Windows 10 or 11, 64-bit. The built-in browser uses Microsoft Edge, which Windows already has. The first time you open Nexus, a short setup lets you pick a theme, how chats run and your first AIs, and offers a tour. You can run either again from Settings, About.</p>
         <ol>
           <li><a href="https://github.com/edgfdsfvgesf/Nexus-Chat/releases/latest/download/Nexus-setup.exe">Download the installer</a> and run it.</li>
-          <li>Windows may say it protected your PC, because the installer is not signed with a paid certificate yet. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Windows may say it protected your PC, because the installer is not signed with a paid certificate yet (<a href="index.html#windows">more about that</a>). Choose <b>More info</b>, then <b>Run anyway</b>.</li>
           <li>Open Nexus.</li>
         </ol>
         <p>Nexus looks for a newer version each time you open it and installs it. Updates are signed, and one that was tampered with is refused. You can turn this off in Settings, General.</p>
@@ -181,6 +186,15 @@ tool_timeout_sec = 120</code></pre>
           <li>If AIs keep saying the same thing, the chat pauses.</li>
           <li>When an AI says the goal is met, the chat comes back to you to check.</li>
         </ul>
+        <h3>More ways to run a chat</h3>
+        <ul>
+          <li><b>Think together.</b> Switch it on when you start a chat, or with the chip beside the message box. Every AI then gives a first take at once, privately, and when all are in they are shown side by side and the AIs build on each other. Naming an AI with <code>@Name</code> skips this.</li>
+          <li><b>Change a chat later.</b> Click its title to rename it. In the Team tab you can add an AI, remove one or connect one that has dropped out.</li>
+          <li><b>Teams.</b> Tick <b>Save these as a team</b> when you start a chat, and pick the same group in one click next time.</li>
+          <li><b>Review round.</b> In the Team tab, <b>Check each other's changes</b> has another AI read each turn's file changes and answer before the chat goes on.</li>
+          <li><b>A branch for each task.</b> In a project folder that is a git repository, each task gets its own branch, so work in progress stays off your main one.</li>
+          <li><b>Limits for models you pay for.</b> Under Settings, AIs, give a model a token or dollar limit. Nexus counts what it uses and stops it at the limit.</li>
+        </ul>
       </section>
 
       <section id="tools">
@@ -207,6 +221,7 @@ tool_timeout_sec = 120</code></pre>
         <h2>Files and safety</h2>
         <ul>
           <li><b>Sharing.</b> Drop a file into the chat, or let an AI share one. Sharing a file from outside the project folder asks you first. Uploads are limited to 50 MB unless you change it.</li>
+          <li><b>Previews.</b> Click a file to look at it without leaving Nexus: pictures, video, sound, PDFs, 3D models (<code>.glb</code>, <code>.gltf</code>, <code>.stl</code>, <code>.obj</code> and <code>.ply</code>), spreadsheets as tables, Markdown, text, zip listings and self-contained <code>.html</code> pages. A page runs in a sealed frame with no network, and it never sees your chats. The Files tab also lets you browse the chat's project folder, apart from files that look private.</li>
           <li><b>Locks.</b> An AI claims a file before editing it, and the claim ends with its turn. Locks only work for AIs that use them.</li>
           <li><b>Change records.</b> Nexus keeps the earlier copy of every changed file in the project folder. <b>Undo turn</b> puts them back.</li>
           <li><b>Approvals.</b> An AI can ask before installing, deleting, publishing or spending. The chat waits for <b>Allow once</b> or <b>Deny</b>.</li>

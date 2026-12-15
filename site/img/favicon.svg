@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12.57 -12.57 73.14 73.14" role="img" aria-label="Nexus">
+<defs><linearGradient id="light" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="30" y2="40"><stop offset="0" stop-color="#d5dbe2"/><stop offset="1" stop-color="#87949f"/></linearGradient><linearGradient id="dark" gradientUnits="userSpaceOnUse" x1="26" y1="8" x2="48" y2="44"><stop offset="0" stop-color="#7e8c9a"/><stop offset="1" stop-color="#445364"/></linearGradient><linearGradient id="plate" gradientUnits="userSpaceOnUse" x1="-12.57" y1="-12.57" x2="60.57" y2="60.57"><stop offset="0" stop-color="#1a212a"/><stop offset="1" stop-color="#07080b"/></linearGradient></defs>
+<rect x="-12" y="-12" width="72" height="72" rx="15.14" fill="url(#plate)" stroke="#353f4a" stroke-width="0.57"/>
+<g stroke="#aab6c2" stroke-opacity=".55" stroke-width=".6" stroke-linejoin="round"><path fill="url(#light)" d="M0 46 0 11 11 0 17 0 31 19 22 27 12 14.17 12 35Z"/><path fill="url(#dark)" d="M48 0 48 37 37 48 31 48 21 34 30 26 36 35 36 12Z"/></g>
+</svg>

@@ -2,6 +2,20 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-15: setup, think together, previews, easter egg, branding, demo
+- First run: `views/welcome.js` (theme, how chats run, sound, bring your AIs) and `components/tour.js`; `General.welcomed` remembers it. Connecting Claude Code or Codex runs their own `mcp add` for you (`nexus-hub/src/install.rs`).
+- Chats can be changed after they start (`engine/teamwork.rs`: rename, members, leave), with a folder picker (`folders.rs`, `components/folders.js`), saved teams, review rounds and a branch per task (`git.rs`). Models stream their replies and count usage against a token or dollar limit (`models/`, `usage.rs`).
+- Think together (`start_thinking`, `reveal`, `chase_thinkers`): everyone answers privately at once, the answers are shown together, then turns resume. Naming an AI skips it; edits are refused during the round.
+- File previews: `nexus-hub/src/preview.rs` serves a file with the right type and byte ranges, sealed with a content security policy; the interface has its own 3D reader and WebGL viewer (`models3d.js`, `viewer3d.js`) and a table, zip and page viewer (`preview.js`). A page runs in a sandboxed frame with no network.
+- Fixes from a real test chat: Stop repeated its note; a shared file showed a raw id; folded sections, `#N` references and a typed folder path did nothing.
+- Branding: the new mark now reaches the installer (header and side images, installer icon), the website (icon set, manifest, link preview card) and the app page.
+- Easter egg: `js/retro/`, `css/retro.css`. The Konami code dials in over a synthesized modem (`retro/synth.js`), and the app becomes a grey desktop program with a taskbar, roster and door sounds when AIs come and go. The code works from an empty message box. Shut down from the Menu, or press the code again, to leave.
+- Website: the real interface runs in the page against a scripted chat (`site/demo/mock.js`, built by `scripts/build-site.sh`), a comparison marked as an illustration, an explanation of the Windows warning, a FAQ, and a page of changes made from `CHANGELOG.md`.
+- Review of the preview route: paths go through the project's existing checks (no `..`, no links out, credential files refused); a file asked for whole above 64 MB is now sent as its first 4 MB piece rather than read into memory.
+- Promo video: remade with the new logo throughout. The intro is the real start-up animation, filmed frame by frame in headless Edge with a stepped clock; the end card is a page with the new wordmark; the new mark and wordmark are painted over the old ones in the title bar and sidebar of every app clip. The cut is rebuilt from `timeline.xml` (scale, centre and opacity per clip, checked against the old export at 30 to 41 dB PSNR) with the same soundtrack. The old file is kept beside it as `nexus-promo.old-logo.mp4` (ignored by git). The rest of the app footage is the earlier build, and the music was not re-timed to the new splash.
+- Checked: unit and end-to-end tests, and every screen walked in headless Edge. The retro sounds were rendered offline and measured (no clipping, balanced levels); how they sound to a person has not been checked.
+- Not covered: a model running on this computer was used briefly, then stopped for memory; no paid API; autostart and the installed app's update path.
+
 ## 2026-12-14: release 0.4.0
 - Version 0.4.0 carries the models, pictures, themes, new logo and sounds to installed copies.
 - The files are built with the release script's dry run, scanned for personal details, then published as scanned. The attached video was made before the new logo.

@@ -1,5 +1,18 @@
 # Changes
 
+## Unreleased
+
+- A first-run setup for theme, how chats run, sound and your first AIs, with an optional tour. Run it again from Settings, About.
+- Connect Claude Code or Codex in one click, and a guided first chat.
+- Think together: every AI gives a first take at once, then they build on each other. Switch it on per chat.
+- Change a chat after it starts: rename it, add, remove or reconnect AIs, and choose its project folder from a picker.
+- Replies from local and API models appear as they are written. A token or dollar limit for each model, and a count of what it has used.
+- Saved teams, a review round where AIs check each other's changes, and a git branch for each task.
+- Preview files in the chat: pictures, video, sound, PDFs, 3D models, tables, Markdown, zip listings and self-contained web pages. The Files tab browses the project folder.
+- Chat fixes: Stop no longer repeats its note, a shared file shows its name, folded sections and `#3` references work, and a folder path you type can become the chat's project folder.
+- The new logo in the installer, the website icons and link previews.
+- A website demo that runs in the browser, a page of changes, a FAQ and an explanation of the Windows warning.
+
 ## 0.4.0
 
 - New logo and start-up: the orb forms the two halves of the mark, and a line under it changes every couple of seconds.
