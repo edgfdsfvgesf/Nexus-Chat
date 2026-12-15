@@ -31,6 +31,13 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
 - [ ] **M10 Release.** Screenshots, privacy scan, checksums, code signing, tagged release.
   - 0.4.0 is published with screenshots, video and checksums. The website and documentation are on GitHub Pages. Open: a code signing certificate, so Windows stops warning. Next step: apply for free signing for open-source projects (SignPath Foundation). Read its terms first.
 
+## Polish, noted from a live test (not started)
+- The "Worked for 40s" pill: the little dotted bar graph reads as a pixel toy, not as part of the interface. Redo it, or drop it for a plain activity mark.
+- A first AI that never joins stalls the whole chat. Offer "Let Codex go first" after a short wait.
+- AI names with a space ("Claude Desktop") make @mentions awkward; one reply wrote a doubled mention. Tell AIs the exact form.
+- A new chat does not bring in AIs that are already connected; each has to be told to join it.
+- Very wide screens: the new chat card is a small island and Settings sits far from its menu.
+
 ## Later, only if wanted
 - Managed mode: Nexus starts a coding agent for each turn.
 - Voice input and read-aloud.
