@@ -2,6 +2,9 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-16: release 0.5.0
+- Version 0.5.0 (`Cargo.toml`, `nexus-app/Cargo.toml`, change log section renamed from Unreleased). Built and signed with `scripts/release.ps1`; the installer, signature, update feed, checksums and the promo video are the release files.
+
 ## 2026-12-16: connecting AIs, glass backdrop, colour picker
 - A live test with Claude Desktop and Codex showed that a new chat does not reach AIs that stopped looping. `poll` already re-binds a waiting AI to the newest chat, so the gap was the stop message that ends the loop. New `conversation.stay_parked` (off by default, test `stopped_chats_release_ais_unless_they_stay_parked`) keeps stopped or sleeping chats answering "keep calling wait_for_turn". Costs a little of the AI's plan while it waits; the setting says so.
 - `newchat.js`: a green dot on each connected AI and a line with a Set up button for chosen AIs that are not connected. `chat.js`: when the AI holding the turn never joined and another is here, a banner offers Connect and "Let X go first" (`give`).

@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.5.0
 
 - Liquid glass can float over black, white or a colour you pick, not only the bright picture. Any accent colour can be chosen with a colour picker.
 - Connecting AIs: the new chat card marks which AIs are connected and offers their setup prompt. If the AI whose turn it is never joined, the chat offers to let another go first. A new setting keeps AIs waiting between chats, so the next one reaches them without being asked.

@@ -1,6 +1,6 @@
 # Nexus roadmap
 
-**Current focus:** the next release carries setup, think together and file previews. After it: try the other AI apps and a real model server.
+**Current focus:** 0.5.0 is out: first-run setup, previews, think together, easier connecting, glass over black or white. Next: managed mode, so Nexus can start the AIs itself, and a signed installer.
 
 Read this at the start of every work session. Update it when a milestone finishes.
 
@@ -29,7 +29,7 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
   - Open: not released yet. Linux and macOS are being done on their own branch.
 - [ ] **M9 Scripting.** `nexus-cli chats` and `say` work. Open: document the REST API.
 - [ ] **M10 Release.** Screenshots, privacy scan, checksums, code signing, tagged release.
-  - 0.4.0 is published with screenshots, video and checksums. The website and documentation are on GitHub Pages. Open: a code signing certificate, so Windows stops warning. Next step: apply for free signing for open-source projects (SignPath Foundation). Read its terms first.
+  - 0.5.0 is published with screenshots, video and checksums. The website and documentation are on GitHub Pages. Open: a code signing certificate, so Windows stops warning. Next step: apply for free signing for open-source projects (SignPath Foundation). Read its terms first.
 
 ## Polish, noted from a live test (not started)
 - The "Worked for 40s" pill: the little dotted bar graph reads as a pixel toy, not as part of the interface. Redo it, or drop it for a plain activity mark.
