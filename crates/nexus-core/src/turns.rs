@@ -27,7 +27,7 @@
 use crate::model::{Agent, Mode, Role, Room};
 
 /// How long a named AI is waited for before others may go ahead.
-const HOLD_MS: u64 = 60_000;
+pub(crate) const HOLD_MS: u64 = 60_000;
 
 /// What the engine needs to know about one member.
 pub struct Member<'a> {
@@ -91,6 +91,8 @@ pub fn human_spoke(room: &mut Room, members: &[Member], text: &str, now: u64) {
     turn.queue.clear();
     turn.last_activity = now;
     turn.last_human = now;
+    turn.review = None;
+    turn.thinking = None;
     turn.addressed = mentioned.first().cloned();
     match room.mode {
         Mode::Free => turn.queue = order,
@@ -108,6 +110,7 @@ pub fn assign_floor(room: &mut Room, members: &[Member], now: u64) -> Option<Str
         || turn.stopped
         || turn.asleep
         || turn.waiting.is_some()
+        || turn.thinking.is_some()
         || room.mode == Mode::Side
     {
         return None;

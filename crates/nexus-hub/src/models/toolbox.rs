@@ -196,6 +196,11 @@ async fn change(
 ) -> Result<String> {
     let root = folder(hub, room)?;
     let path = tools::string(args, "path")?.to_owned();
+    if hub.with(|n| n.room(room).map(|r| r.turn.thinking.is_some()))? {
+        return Err(Error::Denied(
+            "this is the thinking round. Describe the change; you can make it on your turn".into(),
+        ));
+    }
     if !hub.with(|n| n.may_edit(agent))? {
         hub.with(|n| n.request_editing(agent, &path))?;
         waited_for_human(hub, agent, room).await;

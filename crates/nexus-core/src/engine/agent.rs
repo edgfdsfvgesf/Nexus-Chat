@@ -25,7 +25,10 @@
 //! What a connected AI can do. Every method takes the AI's own id, which the
 //! caller has already proven with its token.
 
-use super::{text::REMINDER, Event, Nexus};
+use super::{
+    text::{REMINDER, THINKING},
+    Event, Nexus,
+};
 use crate::model::{Card, FileMeta, Lock, Message, Mode, TaskState, VoteOption};
 use crate::turns::Ending;
 use crate::{files, Error, Result};
@@ -202,8 +205,8 @@ impl Nexus {
                     .into(),
             ));
         }
-        let mine = turn.floor.as_deref() == Some(agent)
-            || (data.mode == Mode::Side && turn.side_owed.iter().any(|a| a == agent));
+        let mine =
+            turn.floor.as_deref() == Some(agent) || turn.side_owed.iter().any(|a| a == agent);
         if !mine {
             return Ok(Poll::Wait(
                 "Not your turn yet. next_step: call wait_for_turn again.".into(),
@@ -213,6 +216,9 @@ impl Nexus {
         let data = self.room(&current)?;
         let tasks = self.task_lines(data);
         let mut out = String::from("IT IS YOUR TURN.\n");
+        if data.turn.thinking.is_some() {
+            out.push_str(THINKING);
+        }
         if !news.is_empty() {
             out.push_str(&format!("\nSince you last looked:\n{news}\n"));
         }
@@ -269,7 +275,9 @@ impl Nexus {
                 return Err(Error::NotFound(format!("file {id}")));
             }
         }
-        let private = self.room(&room)?.mode == Mode::Side;
+        let data = self.room(&room)?;
+        let round = data.turn.thinking;
+        let private = data.mode == Mode::Side || round.is_some();
         if private {
             if !self.room(&room)?.turn.side_owed.iter().any(|a| a == agent) {
                 return Err(Error::Denied(
@@ -284,13 +292,13 @@ impl Nexus {
             text: text.clone(),
             attachments,
             private_to: private.then(|| agent.to_owned()),
+            round,
             work: self.work_of(&room, agent),
             ..Default::default()
         };
         let id = self.post(&room, message)?;
         if private {
-            self.room_mut(&room)?.turn.side_owed.retain(|a| a != agent);
-            self.save(&room)?;
+            self.answered(&room, agent)?;
         } else {
             self.finish_turn(&room, Ending::Spoke(&text))?;
         }
@@ -299,14 +307,22 @@ impl Nexus {
 
     pub fn pass(&mut self, agent: &str) -> Result<String> {
         let room = self.resolve(agent, None)?;
-        if self.room(&room)?.mode == Mode::Side {
-            self.room_mut(&room)?.turn.side_owed.retain(|a| a != agent);
-            self.save(&room)?;
+        let data = self.room(&room)?;
+        if data.mode == Mode::Side || data.turn.thinking.is_some() {
+            self.answered(&room, agent)?;
         } else {
             self.need_floor(agent, &room)?;
             self.finish_turn(&room, Ending::Passed)?;
         }
         Ok("Passed. next_step: call wait_for_turn.".into())
+    }
+
+    /// Strikes an AI off the list of those still to answer at once.
+    fn answered(&mut self, room: &str, agent: &str) -> Result<()> {
+        self.room_mut(room)?.turn.side_owed.retain(|a| a != agent);
+        self.reveal_if_in(room)?;
+        self.grant(room)?;
+        self.save(room)
     }
 
     /// Allowed on the AI's turn, or right after the message that ended it.
@@ -423,13 +439,14 @@ impl Nexus {
                 "file {path} (use a full path, or a path inside the project folder)"
             )));
         }
-        self.ask(
-            agent,
-            "Share a file from outside the project, or one that may hold secrets",
-            path,
-            Some(path.to_owned()),
-            false,
-        )
+        let why = if files::looks_private(path) {
+            "Share a file that may hold passwords or keys"
+        } else if folder.is_some() {
+            "Share a file from outside the project folder"
+        } else {
+            "Share a file from your computer"
+        };
+        self.ask(agent, why, path, Some(path.to_owned()), false)
     }
 
     pub fn list_files(&self, agent: &str) -> Result<String> {
@@ -566,13 +583,18 @@ impl Nexus {
             return Err(Error::Denied(format!("task {id} belongs to {name}")));
         }
         let data = self.room_mut(&room)?;
+        let mut finished = false;
         if let Some(task) = data.tasks.iter_mut().find(|t| t.id == id) {
             if claim {
                 task.owner = Some(agent.into());
             }
             if let Some(state) = state {
+                finished = state == TaskState::Done && task.state != TaskState::Done;
                 task.state = state;
             }
+        }
+        if finished {
+            self.task_finished(&room, id)?;
         }
         self.save(&room)?;
         Ok(format!("Task {id} updated."))
@@ -673,8 +695,8 @@ impl Nexus {
         if turn.stopped || turn.asleep || turn.paused {
             return None;
         }
-        let mine = turn.floor.as_deref() == Some(agent)
-            || (data.mode == Mode::Side && turn.side_owed.iter().any(|a| a == agent));
+        let mine =
+            turn.floor.as_deref() == Some(agent) || turn.side_owed.iter().any(|a| a == agent);
         mine.then_some(id)
     }
 

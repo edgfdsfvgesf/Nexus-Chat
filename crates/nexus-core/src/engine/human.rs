@@ -26,13 +26,14 @@
 
 use super::{members, Event, Nexus};
 use crate::model::{
-    Agent, Card, FileMeta, Kind, Message, Mode, ModelLink, Role, Room, Task, TaskState, TurnState,
-    HUMAN, SYSTEM,
+    Agent, Budget, Card, FileMeta, Kind, Message, Mode, ModelLink, Role, Room, Task, TaskState,
+    TurnState, HUMAN, SYSTEM,
 };
 use crate::settings::Settings;
-use crate::{files, random_hex, turns, workspace, Error, Result};
+use crate::{files, project, random_hex, turns, workspace, Error, Result};
 use serde::Deserialize;
 use std::fs;
+use std::path::PathBuf;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
@@ -42,6 +43,8 @@ pub struct NewRoom {
     pub members: Vec<String>,
     pub folder: Option<String>,
     pub goal: String,
+    /// Left out to use the setting.
+    pub together: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -56,6 +59,8 @@ pub struct AgentSpec {
     /// Left out to keep the picture there is; empty to take it away.
     pub picture: Option<String>,
     pub model: Option<ModelLink>,
+    /// Left out to keep the limits there are.
+    pub budget: Option<Budget>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -65,8 +70,17 @@ pub enum Control {
     Resume,
     Stop,
     Skip,
-    Give { agent: String },
-    Mode { mode: Mode },
+    Give {
+        agent: String,
+    },
+    Mode {
+        mode: Mode,
+    },
+    /// Has another AI check what `of` last did.
+    Review {
+        of: String,
+        by: Option<String>,
+    },
 }
 
 /// Said once in a chat that was started without a goal. Both the human and the
@@ -93,6 +107,20 @@ fn check_model(kind: Kind, model: Option<ModelLink>) -> Result<Option<ModelLink>
         return Err(Error::Invalid("choose a model".into()));
     }
     Ok(Some(ModelLink { url, name }))
+}
+
+/// Nonsense from a hand-edited request counts as no limit.
+fn check_budget(mut budget: Budget) -> Budget {
+    for value in [
+        &mut budget.dollars,
+        &mut budget.price_in,
+        &mut budget.price_out,
+    ] {
+        if !value.is_finite() || *value < 0.0 {
+            *value = 0.0;
+        }
+    }
+    budget
 }
 
 /// Enough for a 128 pixel square, and small enough to send with every state.
@@ -161,6 +189,12 @@ impl Nexus {
             },
             messages: Vec::new(),
             editors: Vec::new(),
+            review: false,
+            together: spec
+                .together
+                .unwrap_or(self.settings.conversation.think_together),
+            branches: false,
+            checkpoint: None,
         };
         self.rooms.insert(id.clone(), room);
         self.save(&id)?;
@@ -200,6 +234,8 @@ impl Nexus {
             return Err(Error::Invalid("the message is empty".into()));
         }
         self.drop_floor(room)?;
+        // Takes still hidden from a round this message cuts short.
+        self.reveal(room, false)?;
         let id = self.post(
             room,
             Message {
@@ -218,6 +254,7 @@ impl Nexus {
         let list = members(&data.members.clone(), &self.agents, &self.presence, now);
         data.turn.waiting = None;
         turns::human_spoke(data, &list, text, now);
+        self.start_thinking(room, id, text)?;
         self.grant(room)?;
         self.save(room)?;
         Ok(id)
@@ -238,15 +275,22 @@ impl Nexus {
             }
             Control::Stop => {
                 self.drop_floor(room)?;
+                self.reveal(room, false)?;
                 let turn = &mut self.room_mut(room)?.turn;
+                let already = turn.stopped;
                 turn.stopped = true;
                 turn.waiting = None;
                 turn.queue.clear();
                 turn.side_owed.clear();
-                self.note(room, "Stopped. No AI will reply until you send a message.")?;
+                if !already {
+                    self.note(room, "Stopped. No AI will reply until you send a message.")?;
+                }
             }
             Control::Skip => {
-                if let Some(id) = self.room(room)?.turn.floor.clone() {
+                if self.room(room)?.turn.thinking.is_some() {
+                    self.reveal(room, true)?;
+                    self.grant(room)?;
+                } else if let Some(id) = self.room(room)?.turn.floor.clone() {
                     let name = self.agent(&id)?.name.clone();
                     self.note(room, format!("You skipped {name}'s turn."))?;
                     self.finish_turn(room, turns::Ending::Passed)?;
@@ -258,6 +302,7 @@ impl Nexus {
                     return Err(Error::Invalid("that AI is not in this chat".into()));
                 }
                 self.drop_floor(room)?;
+                self.reveal(room, true)?;
                 let now = self.now();
                 let turn = &mut self.room_mut(room)?.turn;
                 turn.paused = false;
@@ -271,11 +316,14 @@ impl Nexus {
             }
             Control::Mode { mode } => {
                 self.drop_floor(room)?;
+                self.reveal(room, false)?;
                 let data = self.room_mut(room)?;
                 data.mode = mode;
                 data.turn.queue.clear();
                 data.turn.side_owed.clear();
+                data.turn.review = None;
             }
+            Control::Review { of, by } => self.ask_review(room, &of, by)?,
         }
         self.save(room)
     }
@@ -303,7 +351,15 @@ impl Nexus {
         if let (true, Some(path)) = (allow, share_path) {
             let bytes = fs::read(&path)?;
             let meta = self.add_file(room, &path, &author, &bytes)?;
-            self.note(room, format!("Shared {} as file {}.", meta.name, meta.id))?;
+            self.post(
+                room,
+                Message {
+                    author: SYSTEM.into(),
+                    text: format!("Shared {}.", meta.name),
+                    attachments: vec![meta.id],
+                    ..Default::default()
+                },
+            )?;
         }
         if allow && grants_edits {
             let editors = &mut self.room_mut(room)?.editors;
@@ -418,11 +474,15 @@ impl Nexus {
             .iter()
             .position(|t| t.id == id)
             .ok_or_else(|| Error::NotFound(format!("task {id}")))?;
+        let finished = state == Some(TaskState::Done) && data.tasks[index].state != TaskState::Done;
         match state {
             Some(state) => data.tasks[index].state = state,
             None => {
                 data.tasks.remove(index);
             }
+        }
+        if finished {
+            self.task_finished(room, id)?;
         }
         self.save(room)
     }
@@ -461,6 +521,33 @@ impl Nexus {
             .clone();
         let bytes = fs::read(self.store.room_dir(room).join("files").join(&meta.id))?;
         Ok((meta, bytes))
+    }
+
+    /// Where a shared file is kept, for reading it a piece at a time.
+    pub fn file_path(&self, room: &str, id: &str) -> Result<(FileMeta, PathBuf)> {
+        let meta = self
+            .room(room)?
+            .file(id)
+            .ok_or_else(|| Error::NotFound(format!("file {id}")))?
+            .clone();
+        let path = self.store.room_dir(room).join("files").join(&meta.id);
+        Ok((meta, path))
+    }
+
+    pub fn project_entries(&self, room: &str, path: &str) -> Result<Vec<project::Entry>> {
+        project::entries(&self.project_root(room)?, path)
+    }
+
+    pub fn project_file(&self, room: &str, path: &str) -> Result<PathBuf> {
+        project::locate(&self.project_root(room)?, path)
+    }
+
+    fn project_root(&self, room: &str) -> Result<PathBuf> {
+        self.room(room)?
+            .folder
+            .clone()
+            .map(PathBuf::from)
+            .ok_or_else(|| Error::Invalid("this chat has no project folder".into()))
     }
 
     pub fn diff(&self, room: &str, id: u64) -> Result<Vec<(&'static str, String)>> {
@@ -523,6 +610,7 @@ impl Nexus {
             persona: spec.persona,
             model: check_model(spec.kind, spec.model)?,
             token: new_token(),
+            budget: check_budget(spec.budget.unwrap_or_default()),
         };
         self.agents.push(agent.clone());
         self.save_agents()?;
@@ -546,6 +634,9 @@ impl Nexus {
         agent.role = spec.role;
         agent.persona = spec.persona;
         agent.model = model;
+        if let Some(budget) = spec.budget {
+            agent.budget = check_budget(budget);
+        }
         self.save_agents()
     }
 
@@ -556,22 +647,7 @@ impl Nexus {
             if !self.room(&room)?.members.iter().any(|m| m == id) {
                 continue;
             }
-            let data = self.room(&room)?;
-            let asked = data
-                .turn
-                .waiting
-                .filter(|m| data.message(*m).is_some_and(|m| m.author == id));
-            if let Some(request) = asked {
-                // Nobody is left to act on it, and the chat must not sit waiting.
-                self.answer_approval(&room, request, false)?;
-            }
-            if self.room(&room)?.turn.floor.as_deref() == Some(id) {
-                self.drop_floor(&room)?;
-            }
-            let data = self.room_mut(&room)?;
-            data.members.retain(|m| m != id);
-            data.turn.queue.retain(|m| m != id);
-            data.turn.side_owed.retain(|m| m != id);
+            self.leave(&room, id)?;
             self.save(&room)?;
         }
         self.agents.retain(|a| a.id != id);

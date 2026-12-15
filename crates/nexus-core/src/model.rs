@@ -72,6 +72,28 @@ pub enum Role {
     Moderator,
 }
 
+/// What a model that costs money may use in one month. Zero means no limit,
+/// or for a price, that none was given.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Budget {
+    pub tokens: u64,
+    pub dollars: f64,
+    /// Price per million tokens sent and received, as the provider lists it.
+    pub price_in: f64,
+    pub price_out: f64,
+}
+
+impl Budget {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    pub fn cost(&self, input: u64, output: u64) -> f64 {
+        (input as f64 * self.price_in + output as f64 * self.price_out) / 1_000_000.0
+    }
+}
+
 /// A connected (or connectable) AI.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Agent {
@@ -96,6 +118,9 @@ pub struct Agent {
     pub model: Option<ModelLink>,
     /// Secret that identifies this AI on the MCP endpoint.
     pub token: String,
+    // Kept last: a table in the TOML file must follow the plain values.
+    #[serde(default, skip_serializing_if = "Budget::is_empty")]
+    pub budget: Budget,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -185,6 +210,9 @@ pub struct Message {
     pub card: Option<Card>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub work: Option<Work>,
+    /// Set on first takes written at once, so they stay side by side.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub round: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -243,6 +271,25 @@ pub struct TurnState {
     pub floor_since: u64,
     pub last_activity: u64,
     pub last_human: u64,
+    /// A review that is waiting to happen or going on.
+    pub review: Option<Review>,
+    /// The human message everyone is giving a first take on, all at once.
+    pub thinking: Option<u64>,
+}
+
+/// One AI checking what another did.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Review {
+    pub author: String,
+    pub reviewer: String,
+}
+
+/// The last git snapshot taken in a chat, so the next one can follow it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Checkpoint {
+    /// The commit that was checked out when it was taken.
+    pub head: String,
+    pub commit: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -270,6 +317,27 @@ pub struct Room {
     /// AIs run by Nexus that the human has let edit this project.
     #[serde(default)]
     pub editors: Vec<String>,
+    /// Another AI checks every turn that changes files.
+    #[serde(default)]
+    pub review: bool,
+    /// Each finished task is saved as a git branch of the project.
+    #[serde(default)]
+    pub branches: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkpoint: Option<Checkpoint>,
+    /// Everyone thinks at once about each new message before taking turns.
+    #[serde(default)]
+    pub together: bool,
+}
+
+/// A group of AIs and a style, saved to start chats with.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Team {
+    pub id: String,
+    pub name: String,
+    pub members: Vec<String>,
+    #[serde(default)]
+    pub mode: Mode,
 }
 
 impl Room {

@@ -27,15 +27,18 @@
 
 mod agent;
 mod human;
+mod teamwork;
 mod text;
 
 pub use agent::Poll;
 pub use human::{AgentSpec, Control, NewRoom};
+pub use teamwork::RoomChange;
 
-use crate::model::{Agent, Card, Message, Room, Step, TaskState, Work, HUMAN, SYSTEM};
+use crate::model::{Agent, Card, Message, Room, Step, TaskState, Team, Work, HUMAN, SYSTEM};
 use crate::settings::{DoneRule, Settings};
 use crate::store::Store;
 use crate::turns::{self, Ending, Member};
+use crate::usage::Ledger;
 use crate::{files, unix_millis, workspace, Error, Result};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
@@ -65,6 +68,14 @@ pub enum Event {
     Browser {
         room: String,
     },
+    /// What a model Nexus runs has written so far. Empty once it is done with.
+    Draft {
+        room: String,
+        agent: String,
+        text: String,
+    },
+    /// Saved teams or token counts changed.
+    Extras,
     Notify {
         kind: &'static str,
         body: String,
@@ -113,6 +124,8 @@ pub struct Nexus {
     /// Folder state when the current turn began.
     baselines: HashMap<String, workspace::Snapshot>,
     events: Vec<Event>,
+    teams: Vec<Team>,
+    ledger: Ledger,
     /// Added to the clock, so tests can move time forward.
     skew: u64,
 }
@@ -139,6 +152,8 @@ impl Nexus {
         let store = Store::open(root)?;
         let settings = store.settings()?;
         let agents = store.agents()?;
+        let teams = store.teams()?;
+        let ledger = store.usage();
         let mut rooms: BTreeMap<String, Room> = store
             .rooms()?
             .into_iter()
@@ -173,6 +188,8 @@ impl Nexus {
             shots: HashMap::new(),
             baselines: HashMap::new(),
             events: Vec::new(),
+            teams,
+            ledger,
             skew: 0,
         })
     }
@@ -410,10 +427,11 @@ impl Nexus {
     }
 
     /// Reports what the floor holder changed and releases their locks.
-    pub(crate) fn wrap_turn(&mut self, room: &str) -> Result<()> {
+    pub(crate) fn wrap_turn(&mut self, room: &str) -> Result<bool> {
         let Some(agent) = self.room(room)?.turn.floor.clone() else {
-            return Ok(());
+            return Ok(false);
         };
+        let mut wrote = false;
         if let Some(before) = self.baselines.remove(room) {
             if let Some(after) = self.shoot(room) {
                 let mut changed = workspace::changes(&before, &after, &self.blobs(room));
@@ -428,6 +446,7 @@ impl Nexus {
                     }
                 }
                 if !changed.is_empty() {
+                    wrote = true;
                     self.post(
                         room,
                         Message {
@@ -447,12 +466,12 @@ impl Nexus {
         if let Some(p) = self.presence.get_mut(&agent) {
             p.status.clear();
         }
-        Ok(())
+        Ok(wrote)
     }
 
     /// Ends the current turn normally and moves on.
     pub(crate) fn finish_turn(&mut self, room: &str, ending: Ending) -> Result<()> {
-        self.wrap_turn(room)?;
+        let wrote = self.wrap_turn(room)?;
         let now = self.now();
         let max = self.settings.conversation.max_replies;
         let data = self.room_mut(room)?;
@@ -474,6 +493,7 @@ impl Nexus {
         if matches!(ending, Ending::Spoke(_)) {
             self.catch_loop(room)?;
         }
+        self.follow_with_review(room, wrote)?;
         self.grant(room)?;
         self.save(room)
     }
@@ -567,6 +587,11 @@ impl Nexus {
                 self.room_mut(&id)?.turn.asleep = true;
                 self.note(&id, "The room is asleep. Send a message to wake it.")?;
                 self.save(&id)?;
+                continue;
+            }
+            if turn.thinking.is_some() {
+                self.chase_thinkers(&id, timeout)?;
+                self.grant(&id)?;
                 continue;
             }
             let Some(holder) = turn.floor.clone() else {

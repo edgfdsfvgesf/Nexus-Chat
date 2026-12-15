@@ -28,6 +28,7 @@
 
 use crate::files::{looks_private, relative, resolve_within};
 use crate::{Error, Result};
+use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
@@ -46,6 +47,8 @@ const SKIPPED: [&str; 7] = [
 const CHUNK: usize = 20_000;
 const ENTRIES: usize = 300;
 const MATCHES: usize = 80;
+/// The most rows one folder shows in the window.
+const LISTED: usize = 1000;
 /// Larger files are not searched.
 const SEARCHED: u64 = 1024 * 1024;
 
@@ -76,6 +79,49 @@ fn refuse_private(path: &str) -> Result<()> {
         )));
     }
     Ok(())
+}
+
+/// One row of the folder browser in the window.
+#[derive(Debug, Serialize)]
+pub struct Entry {
+    pub name: String,
+    pub folder: bool,
+    pub size: u64,
+}
+
+/// What is directly inside a folder of the project, folders first.
+pub fn entries(root: &Path, path: &str) -> Result<Vec<Entry>> {
+    let folder = resolve_within(root, if path.is_empty() { "." } else { path })?;
+    let mut found: Vec<Entry> = fs::read_dir(folder)?
+        .flatten()
+        .filter_map(|item| {
+            let meta = item.metadata().ok()?;
+            let name = item.file_name().to_string_lossy().into_owned();
+            let hidden = if meta.is_dir() {
+                SKIPPED.contains(&name.as_str())
+            } else {
+                looks_private(&name)
+            };
+            (!hidden).then(|| Entry {
+                folder: meta.is_dir(),
+                size: if meta.is_dir() { 0 } else { meta.len() },
+                name,
+            })
+        })
+        .take(LISTED)
+        .collect();
+    found.sort_by_key(|e| (!e.folder, e.name.to_lowercase()));
+    Ok(found)
+}
+
+/// The full path of a project file that is safe to show.
+pub fn locate(root: &Path, path: &str) -> Result<PathBuf> {
+    refuse_private(path)?;
+    let full = resolve_within(root, path)?;
+    if !full.is_file() {
+        return Err(Error::NotFound(format!("file {path}")));
+    }
+    Ok(full)
 }
 
 /// Every file and folder under `path`, or under the whole project.

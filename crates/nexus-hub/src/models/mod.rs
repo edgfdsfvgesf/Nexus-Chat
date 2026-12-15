@@ -33,12 +33,12 @@ mod toolbox;
 pub use client::{endpoint, models};
 
 use crate::{lock, Hub};
-use nexus_core::engine::Poll;
+use nexus_core::engine::{Event, Poll};
 use nexus_core::model::Kind;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::task::JoinHandle;
 use tokio::time::{interval, timeout};
 
@@ -46,6 +46,8 @@ use tokio::time::{interval, timeout};
 const HEARTBEAT: Duration = Duration::from_secs(5);
 /// The most times a model is called in one turn.
 const ROUNDS: usize = 30;
+/// How often the chat is sent what a model has written so far.
+const REDRAW: Duration = Duration::from_millis(80);
 
 /// Keeps one worker running for each model in the list of AIs.
 pub async fn run(hub: Arc<Hub>) {
@@ -87,13 +89,45 @@ async fn work(hub: Arc<Hub>, agent: String) {
             n.turn_of(&agent)
         });
         if let Some(room) = room {
-            if let Err(reason) = take_turn(&hub, &agent, &room).await {
+            let taken = take_turn(&hub, &agent, &room).await;
+            draft(&hub, &agent, &room, "");
+            if let Err(reason) = taken {
                 if let Err(error) = hub.with(|n| n.model_failed(&agent, &reason)) {
                     tracing::warn!(%error, "could not skip a model's turn");
                 }
             }
         }
         let _ = timeout(HEARTBEAT, changes.changed()).await;
+    }
+}
+
+/// Shows the chat what a model is writing, or takes it away when empty.
+fn draft(hub: &Hub, agent: &str, room: &str, text: &str) {
+    hub.announce(Event::Draft {
+        room: room.into(),
+        agent: agent.into(),
+        text: text.into(),
+    });
+}
+
+/// Counts what a call used. A server that does not say is estimated from the
+/// length of the text, at about four characters a token.
+fn count(hub: &Hub, agent: &str, messages: &[Value], reply: &client::Reply) {
+    let (input, output, estimated) = match reply.used {
+        Some((input, output)) => (input, output, false),
+        None => {
+            let sent: usize = messages.iter().map(|m| m.to_string().len()).sum();
+            let got: usize = reply.text.len()
+                + reply
+                    .calls
+                    .iter()
+                    .map(|c| c.arguments.to_string().len())
+                    .sum::<usize>();
+            ((sent / 4) as u64, (got / 4) as u64, true)
+        }
+    };
+    if let Err(error) = hub.with(|n| n.record_usage(agent, input, output, estimated)) {
+        tracing::warn!(%error, "could not save a model's usage");
     }
 }
 
@@ -167,8 +201,18 @@ async fn take_turn(hub: &Arc<Hub>, agent: &str, room: &str) -> Result<(), String
         json!({ "role": "user", "content": opening }),
     ];
     for _ in 0..ROUNDS {
+        if let Some(reason) = lock(&hub.nexus).over_budget(agent) {
+            return Err(reason.into());
+        }
+        let mut shown: Option<Instant> = None;
+        let heard = |text: &str| {
+            if shown.is_none_or(|at| at.elapsed() >= REDRAW) {
+                shown = Some(Instant::now());
+                draft(hub, agent, room, text);
+            }
+        };
         let answer = tokio::select! {
-            answer = client::complete(&link, key.as_deref(), &messages, &tools) => answer,
+            answer = client::complete(&link, key.as_deref(), &messages, &tools, heard) => answer,
             () = lost_turn(hub, agent, room) => return Ok(()),
         };
         let reply = match answer {
@@ -180,6 +224,8 @@ async fn take_turn(hub: &Arc<Hub>, agent: &str, room: &str) -> Result<(), String
             }
             Err(reason) => return Err(reason),
         };
+        count(hub, agent, &messages, &reply);
+        draft(hub, agent, room, &reply.text);
         if reply.calls.is_empty() {
             let posted = hub.with(|n| {
                 if reply.text.is_empty() {

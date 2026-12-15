@@ -26,19 +26,19 @@
 
 use crate::browser::Input;
 use crate::models::{self, keys};
-use crate::{connect, mcp, Hub};
-use axum::body::{Body, Bytes};
+use crate::{connect, folders, install, mcp, preview, Hub};
+use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
-use axum::http::{header, HeaderValue, Method, StatusCode, Uri};
+use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode, Uri};
 use axum::middleware::{self, Next};
 use axum::response::sse::{self, KeepAlive, Sse};
 use axum::response::{IntoResponse, Redirect, Response};
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use futures_util::stream;
 use include_dir::{include_dir, Dir};
-use nexus_core::engine::{AgentSpec, Control, NewRoom};
-use nexus_core::model::{Room, TaskState, HUMAN};
+use nexus_core::engine::{AgentSpec, Control, NewRoom, RoomChange};
+use nexus_core::model::{Kind, Mode, Room, TaskState, HUMAN, SYSTEM};
 use nexus_core::settings::Settings;
 use nexus_core::Error;
 use serde::Deserialize;
@@ -46,6 +46,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::broadcast::error::RecvError;
 
 static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../ui");
@@ -89,11 +90,19 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/agents", post(add_agent))
         .route("/agents/revoke", post(revoke_all))
         .route("/models", post(find_models))
+        .route("/discover", get(discover))
+        .route("/folders", get(list_folders))
+        .route("/teams", post(save_team))
+        .route("/teams/{team}", delete(delete_team))
         .route("/agents/{agent}", put(update_agent).delete(remove_agent))
         .route("/agents/{agent}/token", post(new_token))
         .route("/agents/{agent}/connect", get(connect_info))
+        .route("/agents/{agent}/setup", post(set_up))
         .route("/rooms", post(create_room).delete(delete_all_rooms))
-        .route("/rooms/{room}", get(room).delete(delete_room))
+        .route(
+            "/rooms/{room}",
+            get(room).put(change_room).delete(delete_room),
+        )
         .route("/rooms/{room}/messages", post(say))
         .route("/rooms/{room}/browser", get(browser).post(browse))
         .route("/rooms/{room}/browser/stream", get(watch))
@@ -103,6 +112,8 @@ pub fn router(hub: Arc<Hub>) -> Router {
         .route("/rooms/{room}/tasks/{task}", put(set_task))
         .route("/rooms/{room}/files", post(upload))
         .route("/rooms/{room}/files/{file}", get(download))
+        .route("/rooms/{room}/project", get(project_entries))
+        .route("/rooms/{room}/project/file", get(project_file))
         .route("/rooms/{room}/export/{format}", get(export))
         .route("/rooms/{room}/messages/{id}/{action}", post(message_action))
         .route("/rooms/{room}/messages/{id}/diff", get(diff))
@@ -245,6 +256,8 @@ async fn state(State(hub): Shared) -> Json<Value> {
                     "messages": r.messages.len(),
                     "waiting": r.turn.waiting.is_some(),
                     "floor": r.turn.floor,
+                    // Some AI has said something here.
+                    "answered": r.messages.iter().any(|m| m.author != HUMAN && m.author != SYSTEM),
                 })
             })
             .collect();
@@ -256,8 +269,13 @@ async fn state(State(hub): Shared) -> Json<Value> {
                 let mut value = json!(a);
                 if let Some(map) = value.as_object_mut() {
                     map.remove("token");
-                    if a.model.is_some() {
+                    if a.kind == Kind::Model {
                         map.insert("has_key".into(), json!(keys::get(&a.id).is_some()));
+                        let used = nexus.usage_of(&a.id);
+                        let mut usage = json!(used);
+                        usage["cost"] = json!(a.budget.cost(used.input, used.output));
+                        usage["blocked"] = json!(nexus.over_budget(&a.id).is_some());
+                        map.insert("usage".into(), usage);
                     }
                 }
                 value
@@ -271,6 +289,7 @@ async fn state(State(hub): Shared) -> Json<Value> {
             "agents": agents,
             "presence": nexus.presence(),
             "rooms": rooms,
+            "teams": nexus.teams(),
             "tunnel": tunnel,
             "update": update,
         })
@@ -501,7 +520,9 @@ async fn connect_info(State(hub): Shared, Path(agent): Path<String>) -> Reply {
         n.agent(&agent)
             .map(|a| connect::guide(a, port, public.as_deref()))
     })?;
-    Ok(Json(json!(info)))
+    let mut info = json!(info);
+    info["automatic"] = json!(installed().await);
+    Ok(Json(info))
 }
 
 async fn create_room(State(hub): Shared, Json(spec): Json<NewRoom>) -> Reply {
@@ -520,8 +541,13 @@ async fn delete_all_rooms(State(hub): Shared) -> Reply {
 
 async fn room(State(hub): Shared, Path(room): Path<String>) -> Reply {
     let value = hub.with(|n| {
-        n.room(&room)
-            .map(|r| json!({ "room": r, "messages": r.messages }))
+        n.room(&room).map(|r| {
+            let repository = r
+                .folder
+                .as_deref()
+                .is_some_and(|f| folders::in_repository(f.as_ref()));
+            json!({ "room": r, "messages": r.messages, "repository": repository })
+        })
     })?;
     Ok(Json(value))
 }
@@ -607,45 +633,43 @@ async fn upload(
     Ok(Json(json!(meta)))
 }
 
-/// Shared files come from AIs, so they are never allowed to run as a page.
 async fn download(
     State(hub): Shared,
     Path((room, file)): Path<(String, String)>,
+    Query(within): Query<Within>,
+    headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    let (meta, bytes) = hub.with(|n| n.file_bytes(&room, &file))?;
-    let image = meta.mime.starts_with("image/");
-    let mime = if image || meta.mime == "application/pdf" {
-        meta.mime.clone()
-    } else {
-        "text/plain; charset=utf-8".to_owned()
-    };
-    let name: String = meta
-        .name
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || " ._-".contains(c) {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    Ok((
-        [
-            (header::CONTENT_TYPE, mime),
-            (
-                header::CONTENT_DISPOSITION,
-                format!("inline; filename=\"{name}\""),
-            ),
-            (
-                header::CONTENT_SECURITY_POLICY,
-                "sandbox; default-src 'none'; style-src 'unsafe-inline'".to_owned(),
-            ),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_owned()),
-        ],
-        Body::from(bytes),
-    )
-        .into_response())
+    let (meta, path) = hub.with(|n| n.file_path(&room, &file))?;
+    Ok(preview::send(&path, &meta.name, within.run, &headers)?)
+}
+
+#[derive(Deserialize)]
+struct Within {
+    #[serde(default)]
+    path: String,
+    /// Run an HTML page instead of showing its source.
+    #[serde(default)]
+    run: bool,
+}
+
+async fn project_entries(
+    State(hub): Shared,
+    Path(room): Path<String>,
+    Query(within): Query<Within>,
+) -> Reply {
+    let entries = hub.with(|n| n.project_entries(&room, &within.path))?;
+    Ok(Json(json!(entries)))
+}
+
+async fn project_file(
+    State(hub): Shared,
+    Path(room): Path<String>,
+    Query(within): Query<Within>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let path = hub.with(|n| n.project_file(&room, &within.path))?;
+    let name = within.path.rsplit(['/', '\\']).next().unwrap_or_default();
+    Ok(preview::send(&path, name, within.run, &headers)?)
 }
 
 async fn export(
@@ -716,4 +740,92 @@ async fn message_action(
         Ok(json!({ "ok": true }))
     })?;
     Ok(Json(reply))
+}
+
+/// The apps on this computer that Nexus can set up itself.
+async fn installed() -> Vec<&'static str> {
+    tokio::task::spawn_blocking(|| {
+        install::Places::here()
+            .map(|places| install::found(&places))
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+#[derive(Deserialize)]
+struct SetUp {
+    client: String,
+    /// Left out to only see what would change.
+    #[serde(default)]
+    apply: bool,
+}
+
+async fn set_up(State(hub): Shared, Path(agent): Path<String>, Json(body): Json<SetUp>) -> Reply {
+    let port = hub.port();
+    let link = hub.with(|n| n.agent(&agent).map(|a| connect::Link::new(a, port)))?;
+    let places = install::Places::here()
+        .ok_or_else(|| Error::Invalid("this computer has no home folder".into()))?;
+    if body.apply {
+        let said = install::apply(&places, &body.client, &link)
+            .await
+            .map_err(Error::Invalid)?;
+        return Ok(Json(json!({ "done": said })));
+    }
+    let plan = install::plan(&places, &body.client, &link).map_err(Error::Invalid)?;
+    Ok(Json(json!(plan)))
+}
+
+/// What is on this computer already, for someone starting out.
+async fn discover() -> Reply {
+    const LOCAL: [(&str, &str); 2] = [
+        ("Ollama", "http://localhost:11434/v1"),
+        ("LM Studio", "http://localhost:1234/v1"),
+    ];
+    let probe = |(name, url): (&'static str, &'static str)| async move {
+        let found = tokio::time::timeout(Duration::from_millis(1500), models::models(url, None))
+            .await
+            .ok()?
+            .ok()?;
+        Some(json!({ "name": name, "url": url, "models": found }))
+    };
+    let (apps, first, second) = tokio::join!(installed(), probe(LOCAL[0]), probe(LOCAL[1]));
+    let servers: Vec<Value> = [first, second].into_iter().flatten().collect();
+    Ok(Json(json!({ "apps": apps, "servers": servers })))
+}
+
+async fn list_folders(Query(query): Query<HashMap<String, String>>) -> Reply {
+    let path = query.get("path").cloned().unwrap_or_default();
+    let listing = tokio::task::spawn_blocking(move || folders::list(&path))
+        .await
+        .map_err(|e| Error::Invalid(e.to_string()))?
+        .map_err(Error::Invalid)?;
+    Ok(Json(json!(listing)))
+}
+
+#[derive(Deserialize)]
+struct NewTeam {
+    name: String,
+    members: Vec<String>,
+    #[serde(default)]
+    mode: Mode,
+}
+
+async fn save_team(State(hub): Shared, Json(team): Json<NewTeam>) -> Reply {
+    let id = hub.with(|n| n.save_team(&team.name, team.members, team.mode))?;
+    Ok(Json(json!({ "id": id })))
+}
+
+async fn delete_team(State(hub): Shared, Path(team): Path<String>) -> Reply {
+    hub.with(|n| n.delete_team(&team))?;
+    ok()
+}
+
+async fn change_room(
+    State(hub): Shared,
+    Path(room): Path<String>,
+    Json(change): Json<RoomChange>,
+) -> Reply {
+    hub.with(|n| n.change_room(&room, change))?;
+    ok()
 }

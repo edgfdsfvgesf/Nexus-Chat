@@ -25,8 +25,9 @@
 //! Plain files under one data folder. Messages are an append-only log, where a
 //! later line with the same id replaces an earlier one.
 
-use crate::model::{Agent, Message, Room};
+use crate::model::{Agent, Message, Room, Team};
 use crate::settings::Settings;
+use crate::usage::Ledger;
 use crate::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -111,6 +112,37 @@ impl Store {
         };
         let text = toml::to_string_pretty(&file).map_err(|e| Error::Toml(e.to_string()))?;
         write_atomic(&self.root.join("agents.toml"), text.as_bytes())
+    }
+
+    pub fn teams(&self) -> Result<Vec<Team>> {
+        self.json("teams.json")
+    }
+
+    pub fn save_teams(&self, teams: &[Team]) -> Result<()> {
+        write_atomic(
+            &self.root.join("teams.json"),
+            &serde_json::to_vec_pretty(teams)?,
+        )
+    }
+
+    /// Tokens used by the models Nexus runs. A damaged file starts over.
+    pub fn usage(&self) -> Ledger {
+        self.json("usage.json").unwrap_or_default()
+    }
+
+    pub fn save_usage(&self, ledger: &Ledger) -> Result<()> {
+        write_atomic(
+            &self.root.join("usage.json"),
+            &serde_json::to_vec_pretty(ledger)?,
+        )
+    }
+
+    fn json<T: Default + serde::de::DeserializeOwned>(&self, name: &str) -> Result<T> {
+        let path = self.root.join(name);
+        if !path.exists() {
+            return Ok(T::default());
+        }
+        Ok(serde_json::from_slice(&fs::read(path)?)?)
     }
 
     pub fn save_room(&self, room: &Room) -> Result<()> {

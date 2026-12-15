@@ -121,7 +121,8 @@ pub fn list() -> Vec<Tool> {
         ),
         tool(
             "share_file",
-            "Share a file or image with the chat. Give either a path, or a name with text or base64 content.",
+            "Share a file with the chat. Give either a path, or a name with text or base64 content. The human can \
+             view pictures, video, sound, PDFs, 3D models and self-contained .html pages without leaving the chat.",
             json!({
                 "path": text("Path to a file, inside the project folder where possible."),
                 "name": text("File name, when sending content instead of a path."),

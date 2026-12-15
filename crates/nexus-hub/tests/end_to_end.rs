@@ -425,3 +425,165 @@ async fn a_model_that_cannot_be_reached_is_skipped_with_a_reason() {
     .await;
     assert_eq!(failures, 1);
 }
+
+/// A model that answers a few words at a time, the way real servers stream.
+async fn streaming_model() -> String {
+    use axum::{body::Body, http::header, response::IntoResponse, routing::post, Router};
+    use futures_util::stream;
+
+    async fn complete() -> impl IntoResponse {
+        let parts = [
+            r#"{"choices":[{"delta":{"content":"Héllo "}}]}"#,
+            r#"{"choices":[{"delta":{"content":"from a "}}]}"#,
+            r#"{"choices":[{"delta":{"content":"stream."},"finish_reason":"stop"}]}"#,
+            r#"{"choices":[],"usage":{"prompt_tokens":40,"completion_tokens":6}}"#,
+            "[DONE]",
+        ];
+        let lines: Vec<String> = parts.map(|p| format!("data: {p}\n\n")).to_vec();
+        let chunks = stream::unfold(lines.into_iter(), |mut lines| async move {
+            let line = lines.next()?;
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            Some((Ok::<_, std::io::Error>(line), lines))
+        });
+        (
+            [(header::CONTENT_TYPE, "text/event-stream")],
+            Body::from_stream(chunks),
+        )
+    }
+
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let address = format!("http://{}/v1", listener.local_addr().unwrap());
+    let app = Router::new().route("/v1/chat/completions", post(complete));
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    address
+}
+
+impl Server {
+    /// A request made the way the app's own window makes it.
+    fn ui(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
+        let key = std::fs::read_to_string(self.home.join("ui-key")).unwrap();
+        self.client
+            .request(method, self.url(path))
+            .header("Cookie", format!("nexus_ui={}", key.trim()))
+    }
+
+    async fn state(&self) -> Value {
+        self.ui(reqwest::Method::GET, "/api/state")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap()
+    }
+}
+
+/// A path as it is written in an address.
+fn escaped(path: &str) -> String {
+    path.bytes().map(|b| format!("%{b:02X}")).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_streamed_reply_shows_as_it_is_written_and_is_counted() {
+    let s = server(&[]).await;
+    let model = local_model(&s, &streaming_model().await);
+    let mut events = s
+        .ui(reqwest::Method::GET, "/api/events")
+        .send()
+        .await
+        .unwrap();
+    let room = s.running.hub.with(|n| {
+        n.create_room(NewRoom {
+            members: vec![model.id.clone()],
+            goal: "Say hello".into(),
+            ..Default::default()
+        })
+        .unwrap()
+    });
+
+    // Part of the answer arrives before the whole of it.
+    let mut heard = String::new();
+    while !heard.contains("\"text\":\"Héllo\"") {
+        let chunk = events.chunk().await.unwrap().expect("events ended");
+        heard.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    assert!(!heard.contains("from a stream."), "sent all at once");
+
+    seen(&s, &room, |messages| {
+        messages
+            .iter()
+            .any(|m| m.author == model.id && m.text == "Héllo from a stream.")
+            .then_some(())
+    })
+    .await;
+    let usage = s.state().await["agents"][0]["usage"].clone();
+    assert_eq!(usage["input"], 40, "{usage}");
+    assert_eq!(usage["output"], 6, "{usage}");
+    assert_eq!(usage["estimated"], false, "{usage}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn chats_teams_and_folders_can_be_managed_from_the_window() {
+    use reqwest::Method;
+    let s = server(&["Claude", "Codex"]).await;
+    let room = s.chat("Pick a name");
+    let renamed = s
+        .ui(Method::PUT, &format!("/api/rooms/{room}"))
+        .json(&json!({ "title": "Naming", "members": [s.agents[1].id] }))
+        .send()
+        .await
+        .unwrap();
+    assert!(renamed.status().is_success(), "{:?}", renamed.text().await);
+    let state = s.state().await;
+    assert_eq!(state["rooms"][0]["title"], "Naming");
+    assert_eq!(state["rooms"][0]["answered"], false);
+
+    let saved = s
+        .ui(Method::POST, "/api/teams")
+        .json(&json!({ "name": "Pair", "members": [s.agents[0].id], "mode": "free" }))
+        .send()
+        .await
+        .unwrap();
+    assert!(saved.status().is_success());
+    let id = s.state().await["teams"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    s.ui(Method::DELETE, &format!("/api/teams/{id}"))
+        .send()
+        .await
+        .unwrap();
+    assert!(s.state().await["teams"].as_array().unwrap().is_empty());
+
+    std::fs::create_dir_all(s.home.join("inner")).unwrap();
+    std::fs::create_dir_all(s.home.join(".hidden")).unwrap();
+    let address = format!("/api/folders?path={}", escaped(&s.home.to_string_lossy()));
+    let listing: Value = s
+        .ui(Method::GET, &address)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let names: Vec<&str> = listing["folders"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["name"].as_str().unwrap())
+        .collect();
+    assert!(names.contains(&"inner"), "{listing}");
+    assert!(!names.contains(&".hidden"), "{listing}");
+
+    // None of it is open to an AI's token.
+    let by_ai = s
+        .client
+        .get(s.url("/api/folders"))
+        .bearer_auth(&s.agents[0].token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(by_ai.status(), 401);
+}

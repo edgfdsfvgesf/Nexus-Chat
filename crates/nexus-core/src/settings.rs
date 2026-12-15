@@ -49,6 +49,8 @@ pub struct General {
     pub default_folder: String,
     /// Look for a new version when Nexus is opened.
     pub auto_update: bool,
+    /// The first-run setup has been finished or skipped.
+    pub welcomed: bool,
 }
 
 impl Default for General {
@@ -59,6 +61,7 @@ impl Default for General {
             close_to_tray: true,
             default_folder: String::new(),
             auto_update: true,
+            welcomed: false,
         }
     }
 }
@@ -115,6 +118,8 @@ pub struct Conversation {
     pub poll_secs: u64,
     pub done_rule: DoneRule,
     pub detect_loops: bool,
+    /// New chats start with everyone thinking at once.
+    pub think_together: bool,
 }
 
 impl Default for Conversation {
@@ -127,6 +132,7 @@ impl Default for Conversation {
             poll_secs: 45,
             done_rule: DoneRule::Confirm,
             detect_loops: true,
+            think_together: false,
         }
     }
 }

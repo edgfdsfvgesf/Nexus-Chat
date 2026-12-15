@@ -26,11 +26,13 @@
 
 pub mod engine;
 pub mod files;
+pub mod git;
 pub mod model;
 pub mod project;
 pub mod settings;
 pub mod store;
 pub mod turns;
+pub mod usage;
 pub mod workspace;
 
 pub use engine::Nexus;
