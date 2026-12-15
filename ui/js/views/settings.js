@@ -25,10 +25,12 @@
 // The settings page. Every control here changes something real.
 
 import { h, icon, toast, splitButton } from "../dom.js";
-import { S, post, put, del, api, attempt, saveSettings, loadState, openRoom, THEME_ACCENT } from "../store.js";
+import { S, post, put, del, api, attempt, saveSettings, loadState, openRoom, go, THEME_ACCENT } from "../store.js";
 import { confirm } from "../components/overlays.js";
 import { chime } from "../sound.js";
 import { editAgent } from "../components/agents.js";
+import { pickFolder } from "../components/folders.js";
+import { startTour, queueChatTour } from "../components/tour.js";
 import { agentList } from "./dashboard.js";
 
 let content = null;
@@ -38,12 +40,12 @@ const value = (section, key) => S.data.settings[section][key];
 const change = (section, key, next) => saveSettings((s) => { s[section][key] = next; });
 
 /* Row builders. Each returns a line with its control on the right. */
-const line = (label, help, control) =>
+export const line = (label, help, control) =>
   h("div", { class: "line" }, h("div", { class: "grow" }, label, help ? h("small", {}, help) : null), control);
-const list = (...rows) => h("div", { class: "list" }, rows);
+export const list = (...rows) => h("div", { class: "list" }, rows);
 const heading = (text) => h("h1", { style: "font-size:15px" }, text);
 
-const toggle = (label, help, section, key) => line(label, help, h("button", {
+export const toggle = (label, help, section, key) => line(label, help, h("button", {
   class: "switch", role: "switch", "aria-label": label, "aria-checked": String(value(section, key)),
   onclick: () => change(section, key, !value(section, key)),
 }));
@@ -63,10 +65,10 @@ const choice = (label, help, section, key, options, numeric) => line(label, help
   onchange: (e) => change(section, key, numeric ? Number(e.target.value) : e.target.value),
 }, options.map(([v, text]) => h("option", { value: v }, text))));
 
-const segment = (label, section, key, options) => line(label, null, h("div", { class: "seg", role: "group", "aria-label": label },
+export const segment = (label, section, key, options) => line(label, null, h("div", { class: "seg", role: "group", "aria-label": label },
   options.map(([v, text]) => h("button", { "aria-pressed": String(value(section, key) === v), onclick: () => change(section, key, v) }, text))));
 
-function swatches() {
+export function swatches() {
   return line("Accent colour", null, h("div", { class: "field" }, [THEME_ACCENT, "#aa93ff", "#77dcd3", "#8fb6ff", "#ffcf7d", "#f29bb2"].map((color) =>
     h("button", {
       class: "swatch", style: `background:${color === THEME_ACCENT ? "var(--theme-accent)" : color}`,
@@ -85,7 +87,7 @@ const THEMES = [
 ];
 
 /* Each card is drawn in its own theme's colours. */
-function themePicker() {
+export function themePicker() {
   return h("div", { class: "themes", role: "group", "aria-label": "Theme" }, THEMES.map(([id, name]) =>
     h("button", {
       class: "theme-card", "aria-pressed": String(value("appearance", "theme") === id),
@@ -96,7 +98,7 @@ function themePicker() {
 }
 
 /* Picking a level plays it, so it can be judged by ear. */
-function volumeLine() {
+export function volumeLine() {
   const levels = [["quiet", "Quiet"], ["normal", "Normal"], ["loud", "Loud"]];
   return line("Volume", null, h("div", { class: "seg", role: "group", "aria-label": "Volume" }, levels.map(([level, text]) =>
     h("button", {
@@ -140,6 +142,31 @@ function updateLine() {
         update.state === "available" ? "Restart and update" : "Check now"));
 }
 
+function defaultFolder() {
+  const row = textbox("Default project folder", "Filled in for new chats.", "general", "default_folder", "Full path");
+  row.append(h("button", {
+    class: "btn",
+    onclick: async () => {
+      const path = await pickFolder(value("general", "default_folder"));
+      if (path) await change("general", "default_folder", path);
+    },
+  }, "Browse"));
+  return row;
+}
+
+function setupLine() {
+  return line("Setup and tour", "Run the first-time setup again, or be shown around.", h("div", { class: "field" },
+    h("button", { class: "btn", onclick: () => go("welcome") }, "Run setup"),
+    h("button", {
+      class: "btn",
+      onclick: () => {
+        go("new");
+        queueChatTour();
+        startTour("app");
+      },
+    }, "Take the tour")));
+}
+
 function importChat() {
   const picker = h("input", {
     type: "file", accept: ".json,application/json", style: "display:none",
@@ -161,7 +188,7 @@ const TABS = {
     toggle("Start in the tray", "Opens quietly. Click the tray icon to show it.", "general", "start_in_tray"),
     toggle("Closing the window keeps Nexus running", "AIs stay connected in the background.", "general", "close_to_tray"),
     toggle("Update automatically", "Desktop app only. Looks for a new version each time Nexus is opened.", "general", "auto_update"),
-    textbox("Default project folder", "Filled in for new chats.", "general", "default_folder", "Full path"))],
+    defaultFolder())],
   Appearance: () => [list(
     themePicker(),
     swatches(),
@@ -177,6 +204,7 @@ const TABS = {
     agentList()],
   Conversations: () => [list(
     choice("Default style", null, "conversation", "default_mode", [["free", "Free talk"], ["structured", "Structured"], ["side", "Side by side"]]),
+    toggle("Think together first", "In new chats, everyone answers your message at once before taking turns.", "conversation", "think_together"),
     number("Replies per message from you", "A hard stop for runaway loops.", "conversation", "max_replies"),
     number("Sleep after quiet minutes", "Tells every AI to stop looping so they don't use your plan.", "conversation", "sleep_minutes"),
     number("Skip a silent AI after seconds", "Applies to the AI holding the turn.", "conversation", "turn_timeout_secs"),
@@ -229,6 +257,7 @@ const TABS = {
   About: () => [list(
     line("Nexus", `Version ${S.data.version}`, h("img", { src: "/brand/nexus-icon.png", alt: "", style: "width:34px;border-radius:var(--r-s)" })),
     updateLine(),
+    setupLine(),
     line("Licence", null, h("span", {}, "MIT")))],
 };
 

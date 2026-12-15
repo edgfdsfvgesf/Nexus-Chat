@@ -24,9 +24,8 @@
 
 // Dialogs and the file and change viewers. Dialogs stack; Escape closes the top one.
 
-import { h, icon, iconButton, size } from "../dom.js";
+import { h, icon, iconButton } from "../dom.js";
 import { api, attempt, post } from "../store.js";
-import { markdown } from "../markdown.js";
 import { play } from "../motion.js";
 
 const layer = () => document.getElementById("layer");
@@ -43,6 +42,7 @@ export function close() {
     top.veil.remove();
   }
   top.returnFocus?.focus?.();
+  top.onClose?.();
   return true;
 }
 
@@ -51,9 +51,9 @@ export function close() {
 let origin = null;
 addEventListener("pointerdown", (e) => { origin = { x: e.clientX, y: e.clientY }; }, true);
 
-export function open(box, { top = false, update } = {}) {
+export function open(box, { top = false, update, onClose } = {}) {
   const veil = h("div", { class: top ? "veil top" : "veil", onclick: (e) => e.target === veil && close() }, box);
-  stack.push({ veil, update, returnFocus: document.activeElement });
+  stack.push({ veil, update, onClose, returnFocus: document.activeElement });
   layer().append(veil);
   play(veil, [{ opacity: 0 }, { opacity: 1 }], 180);
   const at = box.getBoundingClientRect();
@@ -65,12 +65,12 @@ export function updateOverlays() {
   stack.forEach((entry) => entry.update?.());
 }
 
-export function dialog(title, content, { footer, narrow, update } = {}) {
+export function dialog(title, content, { footer, narrow, update, onClose } = {}) {
   const box = h("div", { class: narrow ? "dialog narrow" : "dialog", role: "dialog", "aria-modal": "true", "aria-label": title },
     h("header", {}, h("b", {}, title), iconButton("close", "Close", close)),
     h("div", { class: "content" }, content),
     footer ? h("footer", {}, footer) : h("span"));
-  open(box, { update });
+  open(box, { update, onClose });
   (box.querySelector(".content input, .content textarea, .content select") || box.querySelector("button")).focus();
   return box;
 }
@@ -81,7 +81,7 @@ export function confirm(title, text, label, style = "danger") {
     const done = (value) => () => { answer = value; close(); };
     const box = h("div", { class: "dialog narrow", role: "alertdialog", "aria-modal": "true", "aria-label": title },
       h("header", {}, h("b", {}, title)),
-      h("div", { class: "content" }, h("p", {}, text)),
+      h("div", { class: "content" }, typeof text === "string" ? h("p", {}, text) : text),
       h("footer", {},
         h("button", { class: "btn ghost", onclick: done(false) }, "Cancel"),
         h("button", { class: `btn ${style}`, onclick: done(true) }, label)));
@@ -96,25 +96,31 @@ export function confirm(title, text, label, style = "danger") {
   });
 }
 
-export function viewFile(roomId, file) {
-  const url = `/api/rooms/${roomId}/files/${file.id}`;
-  const body = h("div", {});
-  dialog(file.name, body, {
-    footer: [
-      h("span", { class: "hint" }, `${size(file.size)}`),
-      h("a", { class: "btn", href: url, download: file.name }, icon("download", 14), "Save a copy"),
-    ],
+/** Asks for one line of text. Resolves to it, or to null if dismissed. */
+export function ask(title, label, initial = "", action = "Save") {
+  return new Promise((resolve) => {
+    let answer = null;
+    const input = h("input", { type: "text", value: initial, maxlength: 80, "aria-label": label });
+    const submit = (event) => {
+      event.preventDefault();
+      if (!input.value.trim()) return;
+      answer = input.value.trim();
+      close();
+    };
+    const box = h("div", { class: "dialog narrow", role: "dialog", "aria-modal": "true", "aria-label": title },
+      h("header", {}, h("b", {}, title), iconButton("close", "Close", close)),
+      h("div", { class: "content" }, h("form", { class: "form", id: "ask-form", onsubmit: submit }, h("label", {}, label, input))),
+      h("footer", {},
+        h("button", { class: "btn ghost", type: "button", onclick: close }, "Cancel"),
+        h("button", { class: "btn primary", type: "submit", form: "ask-form" }, action)));
+    open(box);
+    input.select();
+    new MutationObserver((_, watcher) => {
+      if (box.isConnected && stack.some((entry) => entry.veil.contains(box))) return;
+      watcher.disconnect();
+      resolve(answer);
+    }).observe(layer(), { childList: true });
   });
-  if (file.mime.startsWith("image/")) {
-    body.append(h("img", { src: url, alt: file.name }));
-  } else if (file.size > 400_000 || /^(video|audio)\/|\/(pdf|zip|octet-stream)$/.test(file.mime)) {
-    body.append(h("p", { class: "hint" }, "This file can't be previewed here. Save a copy to open it."));
-  } else {
-    attempt(async () => {
-      const text = await (await fetch(url)).text();
-      body.append(file.mime === "text/markdown" ? h("div", { class: "doc" }, markdown(text)) : h("pre", { class: "code" }, text));
-    });
-  }
 }
 
 export async function viewChanges(roomId, message) {

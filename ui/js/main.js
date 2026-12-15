@@ -26,7 +26,7 @@
 
 import { h, icon, toast } from "./dom.js";
 import { S, app, post, go, openRoom, loadState, loadRoom } from "./store.js";
-import { mountChat, updateChat } from "./components/chat.js";
+import { mountChat, updateChat, drawWriting } from "./components/chat.js";
 import { mountPanel, updatePanel } from "./components/panel.js";
 import { mountBrowser, unmountBrowser, loadPage } from "./components/browser.js";
 import { close, updateOverlays } from "./components/overlays.js";
@@ -37,6 +37,9 @@ import { chime, watchClicks } from "./sound.js";
 import { mountNewChat, updateNewChat } from "./views/newchat.js";
 import { mountDashboard, updateDashboard } from "./views/dashboard.js";
 import { mountSettings, updateSettings } from "./views/settings.js";
+import { mountWelcome, updateWelcome } from "./views/welcome.js";
+import { chatTourIfQueued } from "./components/tour.js";
+import { onKonami } from "./konami.js";
 
 const titlebar = h("header", { class: "titlebar", "data-tauri-drag-region": true });
 const side = h("nav", { class: "side", "aria-label": "Main" });
@@ -63,7 +66,10 @@ function updateChip() {
 }
 
 function drawFrame() {
-  const where = { chat: S.room?.title ?? "Nexus", new: "New chat", dashboard: "Dashboard", settings: "Settings" }[S.view];
+  const where = { chat: S.room?.title ?? "Nexus", new: "New chat", dashboard: "Dashboard", settings: "Settings", welcome: "Setup" }[S.view];
+  // Setup has the window to itself.
+  side.hidden = S.view === "welcome";
+  side.parentElement.classList.toggle("bare", S.view === "welcome");
   titlebar.replaceChildren(...[
     h("img", { src: "/brand/nexus-mark.svg", alt: "", "data-tauri-drag-region": true }),
     h("span", { class: "crumb", "data-tauri-drag-region": true }, where),
@@ -118,7 +124,7 @@ app.render = () => {
   drawNeeds();
   const chat = S.view === "chat";
   main.style.gridTemplateColumns = chat ? "" : "minmax(0,1fr)";
-  const views = { dashboard: mountDashboard, settings: mountSettings, new: mountNewChat };
+  const views = { dashboard: mountDashboard, settings: mountSettings, new: mountNewChat, welcome: mountWelcome };
   if (!(chat && S.browser)) unmountBrowser();
   // The browser and the side panel share the space on the right.
   const beside = () => (S.browser ? mountBrowser() : S.panel ? mountPanel() : null);
@@ -127,13 +133,14 @@ app.render = () => {
   const view = `${S.view}:${S.room?.id}`;
   if (view !== shown) play(main, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], 260);
   shown = view;
+  if (chat) chatTourIfQueued();
 };
 
 /** Refreshes what is on screen without throwing away anything being typed. */
 app.update = () => {
   drawFrame();
   drawNeeds();
-  ({ chat: () => { updateChat(); updatePanel(); }, new: updateNewChat, dashboard: updateDashboard, settings: updateSettings })[S.view]();
+  ({ chat: () => { updateChat(); updatePanel(); }, new: updateNewChat, dashboard: updateDashboard, settings: updateSettings, welcome: updateWelcome })[S.view]();
   glide(document.body);
   updateOverlays();
 };
@@ -173,8 +180,16 @@ function announce(message) {
 }
 
 function onEvent(event) {
-  if (event.type === "message") {
+  document.dispatchEvent(new CustomEvent("nexus:event", { detail: event }));
+  if (event.type === "draft") {
+    if (event.room !== S.room?.id) return;
+    if (event.text) S.writing.set(event.agent, event.text);
+    else S.writing.delete(event.agent);
+    drawWriting();
+  } else if (event.type === "message") {
     if (event.room === S.room?.id) {
+      // The finished message takes the place of what was being written.
+      S.writing.delete(event.message.author);
       const at = S.messages.findIndex((m) => m.id === event.message.id);
       if (at < 0) {
         S.messages.push(event.message);
@@ -212,6 +227,7 @@ function listen() {
 document.addEventListener("keydown", (event) => {
   const ctrl = event.ctrlKey || event.metaKey;
   if (event.key === "Escape") close();
+  else if (S.view === "welcome" || document.querySelector(".tour")) return;
   else if (ctrl && event.key.toLowerCase() === "k") { event.preventDefault(); palette(); }
   else if (ctrl && event.key.toLowerCase() === "n") { event.preventDefault(); go("new"); }
   else if (ctrl && event.key === "." && S.room) { event.preventDefault(); post(`/rooms/${S.room.id}/control`, { action: "stop" }); }
@@ -229,6 +245,10 @@ async function start() {
   const last = localStorage.getItem("nexus.room");
   const room = S.data.rooms.find((r) => r.id === last) ?? S.data.rooms[0];
   if (room) await loadRoom(room.id);
+  // Someone who has used Nexus before is not walked through it again.
+  if (!S.data.settings.general.welcomed && !S.data.agents.length && !S.data.rooms.length) S.view = "welcome";
+  // Left in the secret era last time? Then it is still there.
+  if (localStorage.getItem("nexus.era") === "96") await import("./retro/index.js").then((era) => era.resume());
   app.render();
   // In the same task as the first render, so the app never shows before it.
   if (intro && animated()) {
@@ -236,6 +256,7 @@ async function start() {
   }
   watchSliders();
   watchClicks();
+  onKonami(() => import("./retro/index.js").then((era) => era.toggle()));
   listen();
   // Presence fades without any event, so look now and then.
   setInterval(() => refresh("state"), 15_000);

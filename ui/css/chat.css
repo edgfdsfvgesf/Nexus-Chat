@@ -215,3 +215,35 @@ button.card-row:hover { background: var(--hover); }
 @media (max-width: 1000px) {
   .browser { position: absolute; top: 0; bottom: 0; right: 0; width: min(640px, 94%); box-shadow: -18px 0 40px rgba(0, 0, 0, .5); z-index: 5; }
 }
+
+/* The chat's name is a button that renames it. */
+.chat-head h1 .title { font: inherit; color: inherit; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px; margin-left: -6px; border-radius: var(--r-s); text-align: left; }
+.chat-head h1 .title:hover { background: var(--hover); }
+
+/* A reply still being written ends in a blinking bar. */
+.msg.writing .msg-text > :last-child::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--accent); animation: caret 1s steps(2) infinite; }
+@keyframes caret { to { visibility: hidden; } }
+:root[data-motion="off"] .msg.writing .msg-text > :last-child::after { animation: none; }
+
+.person { grid-template-columns: 28px minmax(0, 1fr) auto auto; }
+.person .remove { opacity: 0; width: 22px; height: 22px; }
+.person:hover .remove, .person .remove:focus-visible { opacity: 1; }
+.choice { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.choice > div { flex: 1; min-width: 0; }
+.choice small { display: block; color: var(--faint); font-size: 12px; }
+.choice .switch { flex: none; }
+.choice .switch:disabled { opacity: .45; cursor: default; }
+
+.together { cursor: pointer; padding: 2px 10px; }
+.together:hover { color: var(--ink); border-color: var(--line-strong); }
+.together[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+
+.msg-ref { padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; }
+.msg-ref:hover { text-decoration: underline; }
+.msg-text details { border: 1px solid var(--line); border-radius: var(--r-s); padding: 6px 10px; }
+.msg-text summary { cursor: pointer; color: var(--muted); }
+.msg-text details[open] > summary { margin-bottom: 8px; }
+.note .file-chip, .note .thumb { display: flex; margin: 6px auto 0; }
+.folder-offer { display: flex; align-items: center; gap: 10px; margin: 0 16px 8px; padding: 8px 10px 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--surface); }
+.folder-offer[hidden] { display: none; }
+.folder-offer b { overflow-wrap: anywhere; }

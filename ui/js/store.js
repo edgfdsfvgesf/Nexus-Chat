@@ -39,6 +39,8 @@ export const S = {
   page: null, // what it is showing
   browserAvailable: true,
   hidden: new Set(), // chats being deleted, while there is time to undo
+  writing: new Map(), // what models have written of replies not sent yet, by AI
+  repository: false, // whether the chat's folder is under git
 };
 
 /** Filled in by main.js, so views can ask for a redraw. */
@@ -118,8 +120,12 @@ export async function loadState() {
 }
 
 export async function loadRoom(id) {
-  const { room, messages } = await api("GET", `/rooms/${id}`);
-  if (room.id !== S.room?.id) S.page = null;
+  const { room, messages, repository } = await api("GET", `/rooms/${id}`);
+  if (room.id !== S.room?.id) {
+    S.page = null;
+    S.writing.clear();
+  }
+  S.repository = repository;
   S.room = room;
   S.messages = messages;
 }

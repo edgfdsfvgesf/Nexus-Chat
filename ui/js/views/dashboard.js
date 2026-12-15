@@ -24,7 +24,7 @@
 
 // Every AI and every chat at a glance.
 
-import { h, icon, iconButton, toast } from "../dom.js";
+import { h, icon, iconButton, toast, count } from "../dom.js";
 import { S, app, del, agent, presence, avatar, openRoom, loadState } from "../store.js";
 import { editAgent, connectAgent } from "../components/agents.js";
 
@@ -35,7 +35,11 @@ export function agentList() {
   return h("div", { class: "list" }, S.data.agents.map((a) => {
     const p = presence(a.id);
     return h("div", { class: "line" }, avatar(a.id),
-      h("div", { class: "grow" }, a.name, h("small", {}, [a.client || "AI", p.status || (p.present ? "connected" : "not connected")].join(", "))),
+      h("div", { class: "grow" }, a.name, h("small", {}, [
+        a.client || "AI",
+        p.status || (p.present ? "connected" : "not connected"),
+        a.usage?.calls ? `${count(a.usage.input + a.usage.output)} tokens this month` : null,
+      ].filter(Boolean).join(", "))),
       p.present ? h("span", { class: "chip good" }, "Here") : null,
       a.kind === "model" ? null : h("button", { class: "btn", onclick: () => connectAgent(a.id) }, "Setup"),
       h("button", { class: "btn ghost", onclick: () => editAgent(a.id) }, "Edit"));

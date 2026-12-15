@@ -31,10 +31,28 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const link = (href, children) => h("a", { href, target: "_blank", rel: "noreferrer noopener", title: href }, children);
 
+/* Says whether a message number is one in this chat. */
+let known = () => false;
+export const refersTo = (test) => { known = test; };
+
+function reference(id) {
+  if (!known(id)) return `#${id}`;
+  return h("button", {
+    class: "msg-ref", type: "button",
+    onclick: () => {
+      const found = document.querySelector(`[data-id="${id}"]`);
+      if (!found) return;
+      found.scrollIntoView({ block: "center", behavior: "smooth" });
+      found.animate([{ background: "var(--accent-soft)" }, { background: "transparent" }], 1600);
+    },
+  }, `#${id}`);
+}
+
 /* The marks found inside a line. The one that starts first wins; on a tie the
    one listed first does. */
 const SPANS = [
   [/`([^`\n]+)`/, ([, code]) => h("code", {}, code)],
+  [/(?<![\w&#/])#([1-9]\d{0,5})(?![\w-])/, ([, id]) => reference(Number(id))],
   [/!?\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)/, ([, label, href], inside) => link(href, label ? inside(label) : href)],
   [/\*\*(?=\S)([\s\S]*?\S)\*\*(?!\*)/, ([, text], inside) => h("strong", {}, inside(text))],
   [/~~(?=\S)([\s\S]*?\S)~~/, ([, text], inside) => h("del", {}, inside(text))],
@@ -146,7 +164,16 @@ export function markdown(source, names = []) {
     const line = lines[i];
     const fence = line.match(FENCE);
     const heading = line.match(HEADING);
-    if (fence) {
+    if (line.trimStart().startsWith("<details")) {
+      // The one piece of HTML models reach for: something folded away.
+      flush();
+      const block = [line];
+      while (!block.at(-1).includes("</details>") && i + 1 < lines.length) block.push(lines[++i]);
+      let inner = block.join("\n").replace(/<\/?details[^>]*>/g, "");
+      const titled = inner.match(/<summary>([\s\S]*?)<\/summary>/);
+      if (titled) inner = inner.replace(titled[0], "");
+      out.push(h("details", {}, h("summary", {}, inline(titled?.[1].trim() || "Details", names)), markdown(inner.trim(), names)));
+    } else if (fence) {
       flush();
       const code = [];
       while (++i < lines.length && !lines[i].trimStart().startsWith(fence[1])) code.push(lines[i]);

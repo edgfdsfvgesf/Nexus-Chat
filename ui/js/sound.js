@@ -59,7 +59,19 @@ function load(name) {
   return loading.get(name);
 }
 
-function play(name, delay = 0) {
+/* A mode can swap the sounds of messages for its own: name -> make(ctx, out, t). */
+let replaced = null;
+
+export function replaceSounds(table) {
+  replaced = table;
+}
+
+/** Plays a sound made on the spot rather than fetched, as loud as the settings say. */
+export function synthesize(name, make, delay = 0) {
+  return S.data?.settings.notifications.sounds ? play(name, delay, make) : undefined;
+}
+
+function play(name, delay = 0, make = null) {
   const prefs = S.data?.settings.notifications;
   if (!prefs) return;
   // Several messages at once should make one sound, not a pile of them.
@@ -74,6 +86,15 @@ function play(name, delay = 0) {
   const volume = audio.createGain();
   volume.gain.value = LOUDNESS[prefs.volume] ?? LOUDNESS.normal;
   volume.connect(audio.destination);
+  if (make) {
+    const length = make(audio, volume, audio.currentTime + delay);
+    return {
+      length,
+      stop: (seconds = 0.25) => {
+        volume.gain.setTargetAtTime(0, audio.currentTime, seconds / 4);
+      },
+    };
+  }
   const asked = audio.currentTime;
   let source = null;
   let stopped = false;
@@ -107,7 +128,9 @@ export function prepare(name) {
 /** A sound for something that happened: a message, an approval, a finished goal. */
 export function chime(name) {
   // A finished goal arrives with the reply that finished it; let that play out.
-  return S.data?.settings.notifications.sounds ? play(name, name === "done" ? 0.3 : 0) : undefined;
+  if (!S.data?.settings.notifications.sounds) return undefined;
+  if (replaced?.[name]) return play(`era-${name}`, 0, replaced[name]);
+  return play(name, name === "done" ? 0.3 : 0);
 }
 
 /** Ticks buttons and switches when click sounds are on. */

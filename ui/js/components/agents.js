@@ -24,11 +24,11 @@
 
 // Adding an AI, editing it, and the screen that helps it connect.
 
-import { h, icon, copy, toast } from "../dom.js";
+import { h, icon, copy, toast, count } from "../dom.js";
 import { S, api, attempt, post, put, del, agent, presence, loadState, app } from "../store.js";
 import { dialog, close, confirm } from "./overlays.js";
 
-const CLIENTS = [
+export const CLIENTS = [
   ["Claude Code", "coding-agent", "Claude"],
   ["Codex", "coding-agent", "Codex"],
   ["Claude Desktop", "chat-app", "Desktop"],
@@ -118,23 +118,54 @@ function modelFields(id, existing) {
       }
     },
   }, "Find models");
+  const budget = existing?.budget ?? {};
+  const amount = (value, step, placeholder) => h("input", { type: "number", min: "0", step, placeholder, value: value || "" });
+  const tokens = amount(budget.tokens, "1", "No limit");
+  const dollars = amount(budget.dollars, "0.01", "No limit");
+  const priceIn = amount(budget.price_in, "any", "0");
+  const priceOut = amount(budget.price_out, "any", "0");
+  const used = existing?.usage;
+  const spent = used?.cost ? `, about $${used.cost.toFixed(2)}` : "";
+  const limits = h("details", { class: "limits", open: Boolean(budget.tokens || budget.dollars) },
+    h("summary", {}, "Monthly limits"),
+    h("div", { class: "form" },
+      used?.calls ? h("p", { class: "hint" }, `This month: ${count(used.input)} tokens sent and ${count(used.output)} received${spent}${used.estimated ? " (estimated)" : ""}.`) : null,
+      h("div", { class: "pair" }, h("label", {}, "Token limit", tokens), h("label", {}, "Spending limit, $", dollars)),
+      h("div", { class: "pair" }, h("label", {}, "Price per million sent, $", priceIn), h("label", {}, "Per million received, $", priceOut)),
+      h("p", { class: "hint" }, "Nexus stops calling this AI once it reaches a limit. A spending limit needs the prices from your provider.")));
   const rows = h("div", { class: "form" },
     h("label", {}, "Server address", url),
     h("label", {}, "API key", key),
     h("label", {}, "Model", h("span", { class: "with-button" }, model, find)),
     names,
     found,
-    h("p", { class: "hint" }, "The key is kept in Windows Credential Manager. Nexus asks before this AI first edits files in a chat."));
+    h("p", { class: "hint" }, "The key is kept in Windows Credential Manager. Nexus asks before this AI first edits files in a chat."),
+    limits);
   return {
     rows,
     use(address) { url.value = address; model.value = ""; names.replaceChildren(); found.textContent = ""; },
-    value: () => ({ model: { url: url.value, name: model.value }, key: key.value || null }),
+    value: () => ({
+      model: { url: url.value, name: model.value },
+      key: key.value || null,
+      budget: {
+        tokens: Math.round(Number(tokens.value) || 0),
+        dollars: Number(dollars.value) || 0,
+        price_in: Number(priceIn.value) || 0,
+        price_out: Number(priceOut.value) || 0,
+      },
+    }),
   };
 }
 
 const ROLES = [["participant", "Takes turns"], ["moderator", "Speaks first"], ["lurker", "Only when @mentioned"]];
 
-function freeName(base) {
+const PERSONAS = [
+  ["Planner", "Plan before anyone builds. Break the goal into tasks, keep the task list current, and question steps that are not needed."],
+  ["Builder", "Do the work. Take tasks from the list, make the changes in the project, and say what you changed and how you checked it."],
+  ["Reviewer", "Check the others' work for mistakes, missed cases and risks. Point to the exact place, and fix only what is clearly wrong."],
+];
+
+export function freeName(base) {
   const taken = new Set(S.data.agents.map((a) => a.name.toLowerCase()));
   let name = base;
   for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} ${n}`;
@@ -201,6 +232,8 @@ export function editAgent(id, onAdded) {
     picture.row,
     h("label", {}, "Turns", role),
     h("label", {}, "Standing instructions", persona),
+    h("div", { class: "field presets" }, PERSONAS.map(([label, text]) =>
+      h("button", { type: "button", class: "chip", onclick: () => { persona.value = text; } }, label))),
     existing ? h("label", {}, "Colour", color) : null,
     error);
 
@@ -253,16 +286,34 @@ export async function connectAgent(id) {
     setTimeout(async () => { close(); await loadState(); connectAgent(id); }, 6000);
   };
 
+  const setUp = async () => {
+    const client = current.client;
+    const plan = await attempt(() => api("POST", `/agents/${id}/setup`, { client }));
+    if (!plan) return;
+    const agreed = await confirm(`Add Nexus to ${client}?`, h("div", { class: "stack" },
+      h("p", {}, client === "Claude Code"
+        ? "Nexus will run this command for you:"
+        : "Nexus will add this to the file below and leave the rest as it is. A copy of the file is kept beside it."),
+      h("pre", { class: "code" }, plan.change),
+      h("p", { class: "hint wrap" }, plan.target),
+      plan.replaces ? h("p", { class: "hint" }, "It replaces the Nexus entry that is there now.") : null), "Add it", "primary");
+    if (!agreed) return;
+    const reply = await attempt(() => api("POST", `/agents/${id}/setup`, { client, apply: true }));
+    if (reply) toast(reply.done);
+  };
+
   const draw = () => {
     const needsLink = current.client === "ChatGPT" && !S.data.tunnel.url;
+    const automatic = guide.automatic.includes(current.client);
     body.replaceChildren(
       h("div", { class: "seg", style: "flex-wrap:wrap;align-self:flex-start" }, guide.setups.map((setup) =>
         h("button", { "aria-pressed": String(setup === current), onclick: () => { current = setup; draw(); } }, setup.client))),
-      h("p", { class: "hint" }, `1. ${current.place}`),
+      h("p", { class: "hint" }, automatic ? `1. Let Nexus add itself to ${current.client}, or do it by hand. ${current.place}.` : `1. ${current.place}`),
       h("pre", { class: "code" }, current.snippet),
       h("div", { class: "field" }, needsLink
         ? h("button", { class: "btn warn", onclick: turnOnLink }, "Turn on public link")
-        : h("button", { class: "btn", onclick: () => copy(current.snippet) }, icon("copy", 14), "Copy setup")),
+        : [automatic ? h("button", { class: "btn primary", onclick: setUp }, "Add it for me") : null,
+           h("button", { class: "btn", onclick: () => copy(current.snippet) }, icon("copy", 14), "Copy setup")]),
       h("p", { class: "hint" }, `2. Then paste this to ${a.name}`),
       h("pre", { class: "code" }, guide.prompt),
       h("div", { class: "field" },

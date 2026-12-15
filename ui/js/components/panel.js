@@ -24,10 +24,12 @@
 
 // The side panel: tasks, pinned brief, files and team.
 
-import { h, icon, iconButton } from "../dom.js";
+import { h, icon, iconButton, count } from "../dom.js";
 import { S, post, put, agent, presence, avatar } from "../store.js";
-import { viewFile } from "./overlays.js";
-import { connectAgent } from "./agents.js";
+import { viewFile } from "./preview.js";
+import { projectFiles, fileIcon } from "./projectfiles.js";
+import { connectAgent, editAgent } from "./agents.js";
+import { pickFolder } from "./folders.js";
 
 const TABS = [["tasks", "Tasks"], ["brief", "Brief"], ["files", "Files"], ["team", "Team"]];
 const NEXT = { todo: "doing", doing: "done", done: "todo" };
@@ -104,31 +106,78 @@ function files() {
     list.length
       ? h("div", { class: "card" }, list.map((file) =>
           h("button", { class: "card-row", onclick: () => viewFile(S.room.id, file) },
-            icon("file"), h("span", { class: "grow file-name" }, file.name),
+            icon(fileIcon(file.name)), h("span", { class: "grow file-name" }, file.name),
             file.by === "you" ? h("span", { class: "hint" }, "You") : avatar(file.by, true))))
       : h("p", { class: "hint" }, "Files you or the AIs share appear here. Drop one on the chat to add it."),
     h("h2", {}, "Project folder"),
     S.room.folder
       ? [h("p", { class: "file-name", style: "overflow-wrap:anywhere" }, S.room.folder),
+         projectFiles(S.room.id),
          h("p", { class: "hint" }, "Files outside this folder need your approval before an AI can share them.")]
-      : h("p", { class: "hint" }, "This chat has no project folder, so there are no change records or undo."),
+      : [h("p", { class: "hint" }, "This chat has no project folder, so there are no change records or undo."),
+         h("button", {
+           class: "btn",
+           onclick: async () => {
+             const path = await pickFolder(S.data.settings.general.default_folder);
+             if (path) await put(base(), { folder: path });
+           },
+         }, "Choose a folder")],
   ];
+}
+
+/* What one AI has been doing, in a line. */
+function doing(a, p) {
+  const used = a.usage;
+  if (!used?.calls) return `${a.client || "AI"}, ${p.calls_last_hour} calls this hour`;
+  const cost = used.cost ? `, about $${used.cost.toFixed(2)}` : "";
+  return `${count(used.input + used.output)} tokens this month${cost}`;
+}
+
+function person(id) {
+  const a = agent(id);
+  const p = presence(id);
+  const members = S.room.members;
+  return h("div", { class: "person" },
+    avatar(id),
+    h("div", {}, a.name, h("small", {}, doing(a, p))),
+    a.usage?.blocked
+      ? h("button", { class: "btn", title: "It has reached its monthly limit", onclick: () => editAgent(id) }, "At its limit")
+      : p.present
+        ? h("span", { class: "chip good" }, a.role === "lurker" ? "Lurking" : "Here")
+        : h("button", { class: "btn", onclick: () => connectAgent(id) }, "Connect"),
+    members.length > 1
+      ? iconButton("close", `Take ${a.name} out of this chat`, () => put(base(), { members: members.filter((m) => m !== id) }), { class: "icon-btn remove" })
+      : h("span", {}));
+}
+
+function choice(label, help, on, change, unavailable) {
+  return h("div", { class: "choice" },
+    h("div", {}, label, h("small", {}, help)),
+    h("button", { class: "switch", role: "switch", "aria-label": label, "aria-checked": String(on), disabled: unavailable, onclick: change }));
 }
 
 function team() {
   const { conversation } = S.data.settings;
+  const others = S.data.agents.filter((a) => !S.room.members.includes(a.id));
   return [
     h("h2", {}, "In this chat"),
-    S.room.members.map((id) => {
-      const a = agent(id);
-      const p = presence(id);
-      return h("div", { class: "person" },
-        avatar(id),
-        h("div", {}, a.name, h("small", {}, `${a.client || "AI"}, ${p.calls_last_hour} calls this hour`)),
-        p.present
-          ? h("span", { class: "chip good" }, a.role === "lurker" ? "Lurking" : "Here")
-          : h("button", { class: "btn", onclick: () => connectAgent(id) }, "Connect"));
-    }),
+    S.room.members.map(person),
+    others.length
+      ? h("div", { class: "picks" }, others.map((a) =>
+          h("button", {
+            class: "pick", type: "button", title: `Add ${a.name} to this chat`,
+            onclick: () => put(base(), { members: [...S.room.members, a.id] }),
+          }, icon("plus", 12), a.name)))
+      : null,
+    h("h2", {}, "Working together"),
+    choice("Check each other's changes",
+      S.room.folder ? "After an AI changes files, another looks them over." : "Needs a project folder.",
+      S.room.review, () => put(base(), { review: !S.room.review }),
+      !S.room.review && (!S.room.folder || S.room.members.length < 2)),
+    choice("A branch for each task",
+      S.repository ? "Saves the project to a git branch when a task is done. What you have checked out is not touched." : "Needs a project folder that is a git repository.",
+      S.room.branches, () => put(base(), { branches: !S.room.branches }),
+      !S.room.branches && !S.repository),
     h("h2", {}, "Limits"),
     h("p", { class: "hint" }, `Up to ${conversation.max_replies} replies per message from you. The chat sleeps after ${conversation.sleep_minutes} quiet minutes, so idle AIs stop using your plan.`),
     h("h2", {}, "File locks"),

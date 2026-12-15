@@ -25,9 +25,11 @@
 // The conversation: header, timeline, turn strip and composer.
 
 import { h, icon, iconButton, toast, copy, time } from "../dom.js";
-import { S, app, api, attempt, post, agent, presence, avatar, openRoom, loadState } from "../store.js";
-import { markdown } from "../markdown.js";
-import { viewFile, viewChanges } from "./overlays.js";
+import { S, app, api, attempt, post, put, agent, presence, avatar, openRoom, loadState } from "../store.js";
+import { markdown, refersTo } from "../markdown.js";
+import { viewChanges, ask } from "./overlays.js";
+import { viewFile, kindOf } from "./preview.js";
+import { fileIcon } from "./projectfiles.js";
 import { connectAgent } from "./agents.js";
 import { toggleBrowser } from "./browser.js";
 import { liveWork, workRecord, handOff } from "./work.js";
@@ -38,6 +40,8 @@ const MODES = [["structured", "Structured"], ["free", "Free talk"], ["side", "Si
 /** Unsent text, attachments and reply target, kept per chat. */
 const drafts = new Map();
 const rendered = new Map();
+/** Replies still being written, kept so only their text is redrawn. */
+const writing = new Map();
 /** Live turn views, kept so their animation carries on across redraws. */
 const turnViews = new Map();
 let parts = null;
@@ -72,8 +76,19 @@ function changesCard(message) {
       h("span", { class: "plus" }, `+${file.added}`), h("span", { class: "minus" }, `−${file.removed}`))),
     h("div", { class: "card-row" },
       h("span", { class: "grow hint" }, undone ? "Undone" : "Changed during this turn"),
+      !undone && reviewable(message)
+        ? h("button", { class: "btn ghost", onclick: askReview(message.author) }, icon("review", 14), "Ask for a review")
+        : null,
       h("button", { class: "btn ghost", disabled: undone, onclick: () => post(`${base()}/messages/${message.id}/undo`) }, icon("undo", 14), "Undo turn")));
 }
+
+/* Whether there is another AI who can check this one's work. */
+function reviewable(message) {
+  return message.author !== "you" && message.author !== "system"
+    && S.room.mode !== "side" && S.room.members.includes(message.author) && S.room.members.length > 1;
+}
+
+const askReview = (of) => () => post(`${base()}/control`, { action: "review", of, by: null });
 
 function approvalCard(message) {
   const { action, detail, answer, grants_edits } = message.card;
@@ -107,7 +122,13 @@ function attachment(id) {
   if (file.mime.startsWith("image/")) {
     return h("img", { class: "thumb", src: `/api${base()}/files/${file.id}`, alt: file.name, onclick: () => viewFile(S.room.id, file), onload: stickToBottom });
   }
-  return h("button", { class: "file-chip", onclick: () => viewFile(S.room.id, file) }, icon("file", 14), file.name);
+  const open = () => viewFile(S.room.id, file);
+  if (kindOf(file.name) === "video") {
+    return h("button", { class: "thumb clip", title: file.name, onclick: open },
+      h("video", { src: `/api${base()}/files/${file.id}#t=0.1`, preload: "metadata", muted: true, onloadeddata: stickToBottom }),
+      icon("play", 22));
+  }
+  return h("button", { class: "file-chip", onclick: open }, icon(fileIcon(file.name), 14), file.name);
 }
 
 function tools(message) {
@@ -123,11 +144,14 @@ function tools(message) {
       await openRoom(made.id);
       toast("Forked. This copy is stopped until you write in it.", "fork");
     }),
+    reviewable(message) ? iconButton("review", "Ask another AI to check this", askReview(message.author)) : null,
     iconButton("copy", "Copy", () => copy(message.text)));
 }
 
 function node(message) {
-  if (message.author === "system") return h("div", { class: "note", "data-id": message.id }, message.text);
+  if (message.author === "system") {
+    return h("div", { class: "note", "data-id": message.id }, message.text, message.attachments?.map(attachment));
+  }
   const mine = message.author === "you";
   const card = message.card;
   const names = S.data.agents.map((a) => a.name);
@@ -167,18 +191,73 @@ function stickToBottom() {
   if (parts?.follow) parts.timeline.scrollTop = parts.timeline.scrollHeight;
 }
 
+/* A folder you typed into a chat that has none yet. */
+const PATHS = /(?:\b[A-Za-z]:\\|(?<![\w.])\/(?:home|Users)\/)[^<>:"|?*\n]*/g;
+const named = new Map();
+const declined = new Set();
+
+async function folderIn(text) {
+  for (const found of text.match(PATHS) ?? []) {
+    let path = found;
+    // The sentence may go on after the path, so words come off the end.
+    for (let tries = 0; path && tries < 12; tries += 1) {
+      path = path.replace(/[\s.,;!?)'\]]+$/, "");
+      try {
+        return (await api("GET", `/folders?path=${encodeURIComponent(path)}`)).path;
+      } catch {
+        path = path.slice(0, Math.max(path.lastIndexOf(" "), 0));
+      }
+    }
+  }
+  return null;
+}
+
+function drawOffer() {
+  const room = S.room;
+  const message = !room.folder && !declined.has(room.id)
+    && S.messages.findLast((m) => m.author === "you" && m.text.match(PATHS));
+  const key = message && `${room.id}:${message.id}`;
+  if (key && !named.has(key)) {
+    named.set(key, null);
+    folderIn(message.text).then((folder) => {
+      named.set(key, folder);
+      if (folder && S.room?.id === room.id) drawOffer();
+    });
+  }
+  const folder = key && named.get(key);
+  parts.offer.hidden = !folder;
+  if (!folder) return;
+  parts.offer.replaceChildren(
+    icon("folder", 16),
+    h("span", { class: "grow" }, "Use ", h("b", {}, folder), " as this chat's project folder?"),
+    h("button", { class: "btn", type: "button", onclick: () => put(base(), { folder }) }, "Use folder"),
+    iconButton("close", "Not now", () => { declined.add(room.id); drawOffer(); }));
+}
+
+/* Notices that would only repeat what is already on screen. */
+function quiet(message, index) {
+  if (message.author !== "system") return false;
+  // The card itself shows how an approval was answered.
+  if (/^The human (approved|denied) the request in #\d+\.$/.test(message.text)) return true;
+  if (message.text === "Everyone has passed. Your turn.") return index !== S.messages.length - 1;
+  const before = S.messages[index - 1];
+  return before?.author === "system" && before.text === message.text && !message.attachments?.length;
+}
+
 function drawMessages() {
   const { stream } = parts;
   const items = [];
   for (let i = 0; i < S.messages.length; i++) {
     const message = S.messages[i];
-    if (!message.private_to) {
+    if (quiet(message, i)) continue;
+    const apart = (m) => m && (m.private_to || m.round);
+    if (!apart(message)) {
       items.push(cached(message));
       continue;
     }
     // Side-by-side answers sit next to each other.
     const group = [];
-    while (S.messages[i]?.private_to) group.push(S.messages[i++]);
+    while (apart(S.messages[i]) && S.messages[i].round === message.round) group.push(S.messages[i++]);
     i--;
     items.push(h("div", { class: "compare" }, group.map((m) =>
       h("article", { "data-id": m.id },
@@ -186,6 +265,7 @@ function drawMessages() {
         h("div", { class: "msg-text" }, markdown(m.text)),
         m.attachments?.map(attachment)))));
   }
+  items.push(...writingNodes());
   if (!items.length) items.push(h("p", { class: "empty" }, "Tell the team what you want done. Your first message starts the chat."));
   items.forEach((item, index) => {
     if (stream.children[index] !== item) stream.insertBefore(item, stream.children[index] ?? null);
@@ -202,9 +282,59 @@ function drawMessages() {
   stickToBottom();
 }
 
+/* A reply as it arrives from a model Nexus runs. */
+function writingNodes() {
+  for (const id of writing.keys()) {
+    if (!S.writing.has(id)) writing.delete(id);
+  }
+  return [...S.writing].map(([id, text]) => {
+    let entry = writing.get(id);
+    if (!entry) {
+      const body = h("div", { class: "msg-text" });
+      entry = {
+        text: "",
+        body,
+        el: h("div", { class: "msg writing" }, avatar(id),
+          h("div", { class: "msg-body" },
+            h("div", { class: "msg-head" }, h("b", {}, author(id)), h("span", { class: "hint" }, "writing")),
+            body)),
+      };
+      writing.set(id, entry);
+    }
+    if (entry.text !== text) {
+      entry.text = text;
+      entry.body.replaceChildren(markdown(text, S.data.agents.map((a) => a.name)));
+    }
+    return entry.el;
+  });
+}
+
+/** Redraws only what is being written, which changes many times a second. */
+export function drawWriting() {
+  if (!parts?.root.isConnected || !S.room) return;
+  const { stream } = parts;
+  const nodes = writingNodes();
+  for (const old of stream.querySelectorAll(":scope > .writing")) {
+    if (!nodes.includes(old)) old.remove();
+  }
+  for (const node of nodes) {
+    if (!node.isConnected) {
+      stream.querySelector(":scope > .empty")?.remove();
+      stream.append(node);
+    }
+  }
+  stickToBottom();
+}
+
+async function rename() {
+  const room = S.room.id;
+  const title = await ask("Rename chat", "Name", S.room.title);
+  if (title) await put(`/rooms/${room}`, { title });
+}
+
 function drawHeader() {
   parts.header.replaceChildren(
-    h("h1", {}, S.room.title),
+    h("h1", {}, h("button", { class: "title", title: "Rename this chat", onclick: rename }, S.room.title)),
     h("span", { class: "spacer" }),
     h("div", { class: "seg", role: "group", "aria-label": "Conversation style" },
       MODES.map(([mode, label]) => h("button", { "aria-pressed": String(S.room.mode === mode), onclick: () => post(`${base()}/control`, { action: "mode", mode }) }, label))),
@@ -220,6 +350,7 @@ function drawHeader() {
 function idleText() {
   const { turn, mode } = S.room;
   if (turn.floor) return null;
+  if (turn.thinking) return "Everyone is thinking at once";
   if (turn.waiting) return "Waiting for your approval";
   if (turn.stopped) return "Stopped";
   if (turn.asleep) return "Asleep. Send a message to wake it.";
@@ -235,7 +366,7 @@ function drawTurns() {
   const people = members.map((id) => {
     const a = agent(id);
     const p = presence(id);
-    const active = turn.floor === id || (mode === "side" && turn.side_owed.includes(id));
+    const active = turn.floor === id || turn.side_owed.includes(id);
     const hint = !p.present ? `${a.name} is not connected. Click for setup.`
       : mode === "structured" ? `Give ${a.name} the next turn` : `Mention ${a.name}`;
     const click = !p.present ? () => connectAgent(id)
@@ -244,17 +375,25 @@ function drawTurns() {
     const quiet = turn.waiting ? "waiting for you" : !p.present ? "not connected" : "";
     return h("button", { class: active ? "turn active" : "turn", style: `--c:${a.color}`, title: hint, "aria-label": hint, "data-agent": id, onclick: click },
       avatar(id, false, !p.present || a.role === "lurker"),
-      !active || mode === "side" ? null
+      !active || turn.side_owed.includes(id) ? null
         : quiet ? h("span", { class: "turn-status" }, h("b", {}, a.name), ` is ${quiet}`)
         : liveWork(turnViews, { id, name: a.name, color: a.color, since: turn.floor_since, step: p.steps?.at(-1), status: p.status }));
   });
   const idle = idleText();
   const resting = turn.paused || turn.stopped || turn.asleep;
+  const together = mode === "side" || members.length < 2 ? null
+    : h("button", {
+        class: "chip together",
+        "aria-pressed": String(S.room.together),
+        title: "Each new message of yours is answered by everyone at once, before they take turns",
+        onclick: () => put(base(), { together: !S.room.together }),
+      }, "Think together");
   parts.turns.replaceChildren(...people,
     ...[idle ? h("span", { class: "hint" }, idle) : null,
       h("span", { class: "spacer" }),
+      together,
       iconButton(resting ? "play" : "pause", resting ? "Resume" : "Pause", control({ action: resting ? "resume" : "pause" })),
-      iconButton("skip", "Skip this turn", control({ action: "skip" })),
+      iconButton("skip", turn.thinking ? "Show the takes that are in" : "Skip this turn", control({ action: "skip" })),
       iconButton("stop", "Stop all AIs (Ctrl .)", control({ action: "stop" }))].filter(Boolean));
 
   const before = held.get(S.room.id);
@@ -321,6 +460,7 @@ export function updateChat() {
   drawHeader();
   drawMessages();
   drawTurns();
+  drawOffer();
 }
 
 /* Ctrl with a letter puts Markdown round the selection, or takes it off. */
@@ -339,6 +479,7 @@ function wrap(input, mark) {
 
 export function mountChat() {
   rendered.clear();
+  writing.clear();
   seen = null;
   const picker = h("input", { type: "file", multiple: true, style: "display:none", onchange: (e) => { upload([...e.target.files]); e.target.value = ""; } });
   const input = h("textarea", {
@@ -370,6 +511,7 @@ export function mountChat() {
   const header = h("div", { class: "chat-head" });
   const turns = h("div", { class: "turns" });
   const banner = h("div", {});
+  const offer = h("div", { class: "folder-offer", hidden: true });
   const pending = h("div", { class: "pending" });
   const root = h("section", {
     class: "chat",
@@ -381,6 +523,7 @@ export function mountChat() {
     timeline,
     h("div", { class: "dock" }, h("div", { class: "dock-inner" },
       banner,
+      offer,
       turns,
       pending,
       h("div", { class: "composer" },
@@ -388,7 +531,8 @@ export function mountChat() {
         picker,
         input,
         iconButton("send", "Send", send, { class: "icon-btn send" })))));
-  parts = { root, header, timeline, stream, turns, banner, pending, input, follow: true };
+  parts = { root, header, timeline, stream, turns, banner, offer, pending, input, follow: true };
+  refersTo((id) => S.messages.some((m) => m.id === id));
   // Stay at the newest message when images load or the composer grows.
   const resized = new ResizeObserver(stickToBottom);
   resized.observe(timeline);

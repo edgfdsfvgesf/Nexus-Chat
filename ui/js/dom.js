@@ -99,6 +99,11 @@ const PATHS = {
   list: "M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1",
   note: "M5 5h14v10H9l-4 4z",
   dots: "M5 12h1M11.5 12h1M18 12h1",
+  folder: "M3 6h6l2 2h10v11H3z",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01",
+  sound: "M4 10v4h4l5 4V6L8 10zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11",
+  cube: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
+  review: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11l2 2 4-4",
 };
 
 export function icon(name, size = 16) {
@@ -231,6 +236,13 @@ export function splitButton(label, run, cls = "btn danger") {
 
 export function time(millis) {
   return new Date(millis).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+/** 950, 12.4k, 3.1M. */
+export function count(n) {
+  if (n < 1000) return String(n);
+  if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
+  return `${(n / 1_000_000).toFixed(1)}M`;
 }
 
 export function size(bytes) {
