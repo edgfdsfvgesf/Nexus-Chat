@@ -150,6 +150,27 @@ fn reply_limit_passes_and_stop() {
 }
 
 #[test]
+fn stopped_chats_release_ais_unless_they_stay_parked() {
+    let mut f = fixture(&["Claude", "Codex"]);
+    let room = f.room(Mode::Free, "go", None);
+    f.nexus.control(&room, Control::Stop).unwrap();
+    let id = f.ids[0].clone();
+    let Poll::Ready(told) = f.nexus.poll(&id).unwrap() else {
+        panic!("a stopped chat tells the AI to stop once");
+    };
+    assert!(told.contains("stop calling wait_for_turn"));
+
+    let mut settings = f.nexus.settings().clone();
+    settings.conversation.stay_parked = true;
+    f.nexus.set_settings(settings).unwrap();
+    let id = f.ids[1].clone();
+    let Poll::Wait(text) = f.nexus.poll(&id).unwrap() else {
+        panic!("a parked AI keeps waiting");
+    };
+    assert!(text.contains("keep calling wait_for_turn"));
+}
+
+#[test]
 fn a_lone_ai_does_not_talk_to_itself() {
     let mut f = fixture(&["Claude"]);
     let room = f.room(Mode::Free, "go", None);

@@ -25,8 +25,8 @@
 // The new chat screen.
 
 import { h, icon, toast } from "../dom.js";
-import { S, app, post, del, avatar, loadState, openRoom } from "../store.js";
-import { editAgent } from "../components/agents.js";
+import { S, app, post, del, avatar, loadState, openRoom, presence } from "../store.js";
+import { editAgent, connectAgent } from "../components/agents.js";
 import { ask } from "../components/overlays.js";
 import { pickFolder } from "../components/folders.js";
 import { found } from "../components/found.js";
@@ -40,6 +40,7 @@ const EXAMPLES = [
 
 let form = null;
 let picks = null;
+let readiness = null;
 let teams = null;
 let styles = null;
 let thinking = null;
@@ -60,9 +61,20 @@ function drawPicks() {
         drawPicks();
         drawTeams();
       },
-    }, avatar(a.id, true), a.name)),
+    }, avatar(a.id, true), a.name, presence(a.id).present ? h("i", { class: "ready", title: "Connected and waiting" }) : null)),
     h("button", { class: "pick", type: "button", onclick: () => editAgent(undefined, (id) => form.members.add(id)) }, icon("plus", 14), "Add an AI"));
+  drawReadiness();
   drawThinking();
+}
+
+/* Which of the chosen AIs would not hear about this chat yet. */
+function drawReadiness() {
+  if (!readiness) return;
+  const away = S.data.agents.filter((a) => form.members.has(a.id) && !presence(a.id).present);
+  readiness.hidden = !away.length;
+  readiness.replaceChildren(
+    h("span", {}, `${away.map((a) => a.name).join(" and ")} ${away.length > 1 ? "are" : "is"} not connected. ${away.length > 1 ? "Each needs" : "It needs"} the setup prompt before it can take part.`),
+    ...away.map((a) => h("button", { class: "btn", type: "button", onclick: () => connectAgent(a.id) }, `Set up ${a.name}`)));
 }
 
 /* Only means something with two or more AIs that take turns. */
@@ -185,6 +197,7 @@ export function mountNewChat() {
       },
     }));
   picks = h("div", { class: "picks" });
+  readiness = h("div", { class: "readiness hint" });
   drawPicks();
   teams = h("div", { class: "field teams" });
   drawTeams();
@@ -193,6 +206,7 @@ export function mountNewChat() {
     goal,
     examples,
     picks,
+    readiness,
     teams,
     h("div", { class: "field" }, h("span", {}, "Style"), styles),
     thinking,

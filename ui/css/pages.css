@@ -52,6 +52,9 @@ pre.code { margin: 0; padding: 12px 14px; border-radius: var(--r-m); background:
 .fresh h1 { font-size: 21px; font-weight: 600; }
 .fresh textarea { width: 100%; min-height: 84px; resize: vertical; }
 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick .ready { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); margin-left: 2px; }
+.readiness { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.readiness[hidden] { display: none; }
 .pick { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--muted); }
 .pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
 .field { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

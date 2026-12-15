@@ -180,6 +180,12 @@ impl Nexus {
             } else {
                 "This chat is asleep because it has been quiet."
             };
+            if self.settings.conversation.stay_parked {
+                // Keep the AI waiting here, so a chat started later finds it.
+                return Ok(Poll::Wait(format!(
+                    "{why} next_step: keep calling wait_for_turn. A new chat or a message from the human will reach you here."
+                )));
+            }
             let p = self.presence.entry(agent.into()).or_default();
             if p.told_halt.as_ref() == Some(&mark) {
                 return Ok(Poll::Wait(format!(

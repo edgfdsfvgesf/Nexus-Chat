@@ -71,6 +71,8 @@ impl Default for General {
 pub struct Appearance {
     pub theme: String,
     pub accent: String,
+    /// What Liquid glass floats over: "colour" (the picture), "black", "white" or a #rrggbb.
+    pub backdrop: String,
     pub corners: String,
     pub density: String,
     pub font: String,
@@ -85,6 +87,7 @@ impl Default for Appearance {
         Self {
             theme: "black".into(),
             accent: "#e4e4e7".into(),
+            backdrop: "colour".into(),
             corners: "rounded".into(),
             density: "comfortable".into(),
             font: "14".into(),
@@ -120,6 +123,9 @@ pub struct Conversation {
     pub detect_loops: bool,
     /// New chats start with everyone thinking at once.
     pub think_together: bool,
+    /// AIs keep waiting after a chat stops or sleeps, so the next chat reaches them
+    /// without being asked again. It costs a little of their usage while they wait.
+    pub stay_parked: bool,
 }
 
 impl Default for Conversation {
@@ -133,6 +139,7 @@ impl Default for Conversation {
             done_rule: DoneRule::Confirm,
             detect_loops: true,
             think_together: false,
+            stay_parked: false,
         }
     }
 }
@@ -240,6 +247,10 @@ impl Default for Browser {
     }
 }
 
+fn is_hex(text: &str) -> bool {
+    text.len() == 7 && text.starts_with('#') && text[1..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 impl Settings {
     /// Keeps hand-edited or hostile values inside sane bounds.
     pub fn clamp(&mut self) {
@@ -250,6 +261,10 @@ impl Settings {
         c.poll_secs = c.poll_secs.clamp(1, 55);
         self.files.max_upload_mb = self.files.max_upload_mb.clamp(1, 500);
         self.network.tunnel_hours = self.network.tunnel_hours.clamp(1, 24);
+        let a = &mut self.appearance;
+        if !matches!(a.backdrop.as_str(), "colour" | "black" | "white") && !is_hex(&a.backdrop) {
+            a.backdrop = "colour".into();
+        }
         // A pasted key often brings spaces or a line break with it.
         self.browser.search_key.retain(|c| c.is_ascii_graphic());
     }

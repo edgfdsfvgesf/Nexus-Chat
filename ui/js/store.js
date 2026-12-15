@@ -89,21 +89,42 @@ export function avatar(id, small, away) {
 
 const LIGHT = ["latte", "solarized", "github"];
 export const THEME_ACCENT = "#e4e4e7";
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/* How bright a colour looks, 0 to 1. */
+function brightness(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+/* Liquid glass floats over a picture, or over a plain colour that sets whether
+   its text is light or dark. */
+function backdrop(p) {
+  if (p.theme !== "glass" || p.backdrop === "colour") return { wall: "art", tone: "dark" };
+  if (p.backdrop === "black") return { wall: "solid", colour: "#000000", tone: "dark" };
+  if (p.backdrop === "white") return { wall: "solid", colour: "#f2f3f7", tone: "light" };
+  if (!HEX.test(p.backdrop)) return { wall: "art", tone: "dark" };
+  return { wall: "solid", colour: p.backdrop, tone: brightness(p.backdrop) > 0.6 ? "light" : "dark" };
+}
 
 export function applyAppearance() {
   const p = S.data.settings.appearance;
   const root = document.documentElement;
   const onOff = (value) => (value ? "on" : "off");
+  const floor = backdrop(p);
   Object.assign(root.dataset, {
     theme: p.theme, corners: p.corners, density: p.density,
     bubbles: onOff(p.bubbles), times: onOff(p.timestamps), avatars: onOff(p.avatars), motion: onOff(p.motion),
+    wall: floor.wall, tone: floor.tone,
   });
-  root.dataset.scheme = LIGHT.includes(p.theme) ? "light" : "dark";
+  if (floor.colour) root.style.setProperty("--wall", floor.colour);
+  else root.style.removeProperty("--wall");
+  root.dataset.scheme = LIGHT.includes(p.theme) || floor.tone === "light" ? "light" : "dark";
   // The first swatch means the theme's own accent; any other overrides it.
-  const chosen = /^#[0-9a-f]{6}$/i.test(p.accent) && p.accent !== THEME_ACCENT;
+  const chosen = HEX.test(p.accent) && p.accent !== THEME_ACCENT;
   if (chosen) {
     root.style.setProperty("--accent", p.accent);
-    root.style.setProperty("--on-accent", "#0a0a0b");
+    root.style.setProperty("--on-accent", brightness(p.accent) > 0.6 ? "#0a0a0b" : "#ffffff");
   } else {
     root.style.removeProperty("--accent");
     root.style.removeProperty("--on-accent");

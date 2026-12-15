@@ -33,9 +33,8 @@ Rust backend, Tauri 2 shell, plain HTML/CSS/JS interface, local-only by default.
 
 ## Polish, noted from a live test (not started)
 - The "Worked for 40s" pill: the little dotted bar graph reads as a pixel toy, not as part of the interface. Redo it, or drop it for a plain activity mark.
-- A first AI that never joins stalls the whole chat. Offer "Let Codex go first" after a short wait.
 - AI names with a space ("Claude Desktop") make @mentions awkward; one reply wrote a doubled mention. Tell AIs the exact form.
-- A new chat does not bring in AIs that are already connected; each has to be told to join it.
+- Managed mode (see Later) is the hands-off answer for connecting: Nexus would start Claude Code and the Codex command line itself for each turn.
 - Very wide screens: the new chat card is a small island and Settings sits far from its menu.
 
 ## Later, only if wanted

@@ -68,15 +68,37 @@ const choice = (label, help, section, key, options, numeric) => line(label, help
 export const segment = (label, section, key, options) => line(label, null, h("div", { class: "seg", role: "group", "aria-label": label },
   options.map(([v, text]) => h("button", { "aria-pressed": String(value(section, key) === v), onclick: () => change(section, key, v) }, text))));
 
+/* A colour picker that sends its value once it is let go, not on every drag. */
+function colourInput(label, current, onpick) {
+  const input = h("input", { type: "color", class: "colour", value: current, "aria-label": label, title: label });
+  input.addEventListener("change", () => onpick(input.value));
+  return input;
+}
+
 export function swatches() {
-  return line("Accent colour", null, h("div", { class: "field" }, [THEME_ACCENT, "#aa93ff", "#77dcd3", "#8fb6ff", "#ffcf7d", "#f29bb2"].map((color) =>
-    h("button", {
-      class: "swatch", style: `background:${color === THEME_ACCENT ? "var(--theme-accent)" : color}`,
-      "aria-label": color === THEME_ACCENT ? "The theme's own accent" : `Accent ${color}`,
-      title: color === THEME_ACCENT ? "The theme's own" : null,
-      "aria-pressed": String(value("appearance", "accent") === color),
-      onclick: () => change("appearance", "accent", color),
-    }))));
+  const accent = value("appearance", "accent");
+  const preset = [THEME_ACCENT, "#aa93ff", "#77dcd3", "#8fb6ff", "#ffcf7d", "#f29bb2"];
+  return line("Accent colour", null, h("div", { class: "field" },
+    preset.map((color) =>
+      h("button", {
+        class: "swatch", style: `background:${color === THEME_ACCENT ? "var(--theme-accent)" : color}`,
+        "aria-label": color === THEME_ACCENT ? "The theme's own accent" : `Accent ${color}`,
+        title: color === THEME_ACCENT ? "The theme's own" : null,
+        "aria-pressed": String(accent === color),
+        onclick: () => change("appearance", "accent", color),
+      })),
+    colourInput("Pick any accent colour", /^#[0-9a-f]{6}$/i.test(accent) && accent !== THEME_ACCENT ? accent : "#aa93ff", (color) => change("appearance", "accent", color))));
+}
+
+/* What Liquid glass floats over: its picture, black, white, or a colour you pick. */
+function backdropLine() {
+  const now = value("appearance", "backdrop");
+  const named = ["colour", "black", "white"].includes(now);
+  const options = [["colour", "Colourful"], ["black", "Black"], ["white", "White"]];
+  return line("Glass background", "A plain colour is easier on the eyes than the bright picture.", h("div", { class: "field" },
+    h("div", { class: "seg", role: "group", "aria-label": "Glass background" }, options.map(([id, text]) =>
+      h("button", { "aria-pressed": String(now === id), onclick: () => change("appearance", "backdrop", id) }, text))),
+    colourInput("Pick any background colour", named ? "#1d2233" : now, (color) => change("appearance", "backdrop", color))));
 }
 
 const THEMES = [
@@ -191,6 +213,7 @@ const TABS = {
     defaultFolder())],
   Appearance: () => [list(
     themePicker(),
+    value("appearance", "theme") === "glass" ? backdropLine() : null,
     swatches(),
     segment("Corners", "appearance", "corners", [["sharp", "Sharp"], ["rounded", "Rounded"], ["soft", "Soft"]]),
     segment("Spacing", "appearance", "density", [["compact", "Compact"], ["comfortable", "Comfortable"]]),
@@ -207,6 +230,7 @@ const TABS = {
     toggle("Think together first", "In new chats, everyone answers your message at once before taking turns.", "conversation", "think_together"),
     number("Replies per message from you", "A hard stop for runaway loops.", "conversation", "max_replies"),
     number("Sleep after quiet minutes", "Tells every AI to stop looping so they don't use your plan.", "conversation", "sleep_minutes"),
+    toggle("Keep AIs waiting between chats", "After a chat stops or sleeps they keep waiting and join your next one without being asked. They use a little of their plan while they wait.", "conversation", "stay_parked"),
     number("Skip a silent AI after seconds", "Applies to the AI holding the turn.", "conversation", "turn_timeout_secs"),
     number("Longest single wait, seconds", "Lower it if an app gives up on wait_for_turn.", "conversation", "poll_secs"),
     choice("A goal is finished when", null, "conversation", "done_rule", [["confirm", "One AI says so and I check"], ["all", "Every AI agrees"]]),

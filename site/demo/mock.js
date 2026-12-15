@@ -40,8 +40,8 @@
 
   const settings = {
     general: { autostart: false, start_in_tray: false, close_to_tray: true, default_folder: "", auto_update: true, welcomed: true },
-    appearance: { theme: "black", accent: "#e4e4e7", corners: "rounded", density: "comfortable", font: "14", bubbles: false, timestamps: true, avatars: true, motion: true },
-    conversation: { default_mode: "free", max_replies: 12, sleep_minutes: 10, turn_timeout_secs: 300, poll_secs: 45, done_rule: "confirm", detect_loops: true, think_together: false },
+    appearance: { theme: "black", accent: "#e4e4e7", backdrop: "colour", corners: "rounded", density: "comfortable", font: "14", bubbles: false, timestamps: true, avatars: true, motion: true },
+    conversation: { default_mode: "free", max_replies: 12, sleep_minutes: 10, turn_timeout_secs: 300, poll_secs: 45, done_rule: "confirm", detect_loops: true, think_together: false, stay_parked: false },
     files: { ask_outside: true, max_upload_mb: 50, locks: true, snapshots: true, secret_scan: true },
     network: { port: 7777, mark_peers_untrusted: true, tunnel_hours: 4, cloudflared_path: "cloudflared" },
     notifications: { approval: true, done: true, dropped: true, sounds: false, volume: "normal", click_sounds: false },

@@ -2,6 +2,13 @@
 
 Newest first. Each entry: when, milestone, type, files, what and why, how it was checked, what's next.
 
+## 2026-12-16: connecting AIs, glass backdrop, colour picker
+- A live test with Claude Desktop and Codex showed that a new chat does not reach AIs that stopped looping. `poll` already re-binds a waiting AI to the newest chat, so the gap was the stop message that ends the loop. New `conversation.stay_parked` (off by default, test `stopped_chats_release_ais_unless_they_stay_parked`) keeps stopped or sleeping chats answering "keep calling wait_for_turn". Costs a little of the AI's plan while it waits; the setting says so.
+- `newchat.js`: a green dot on each connected AI and a line with a Set up button for chosen AIs that are not connected. `chat.js`: when the AI holding the turn never joined and another is here, a banner offers Connect and "Let X go first" (`give`).
+- Liquid glass backdrop (`appearance.backdrop`: colour, black, white or a `#rrggbb`, sanitised in `Settings::clamp`). `store.js` sets `data-wall` and `data-tone`; a plain colour turns the glass clear with dark text when it is light (`glass.css`). A colour input beside the accent swatches accepts any accent; the text on it follows its brightness.
+- Checked: tests, clippy, and the glass theme in headless Edge on black, white and the picture at 1280 px (settings and a chat). Not checked: a custom colour through the native picker, and the real app.
+- Not done: managed mode, where Nexus starts Claude Code or Codex itself for each turn. Raised above "Later" in the roadmap.
+
 ## 2026-12-16: YouTube channel
 - The channel (Nexus Studio, @BuildWithNexus) was read in the browser: a 34 second video, one Short and the description, whose links are the site, the setup guide, the source and the issues page. The links point at the channel, not at single videos, so they do not go stale.
 - Linked from the home page (under the video and in the questions), the footers of the home, documentation and changes pages, the README, and Settings, About. Nothing is loaded from YouTube; they are plain links, and the app opens them in the default browser.

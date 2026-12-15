@@ -117,3 +117,44 @@
 :root[data-theme="glass"] .goo i { background: #3a3f52; }
 
 :root[data-motion="off"][data-theme="glass"] body::before { animation: none; }
+
+/* A plain colour instead of the picture. */
+:root[data-theme="glass"][data-wall="solid"] body { background: var(--wall); }
+:root[data-theme="glass"][data-wall="solid"] body::before {
+  inset: 0; animation: none; filter: none;
+  background: radial-gradient(70% 60% at 22% 12%, rgba(255, 255, 255, .09), transparent 70%), radial-gradient(60% 50% at 85% 95%, rgba(255, 255, 255, .05), transparent 70%);
+}
+
+/* On a light colour the glass turns clear and the text dark. */
+:root[data-theme="glass"][data-tone="light"] {
+  color-scheme: light;
+  --theme-accent: #1b1f2e;
+  --bg: rgba(255, 255, 255, .45);
+  --side: rgba(255, 255, 255, .58);
+  --surface: rgba(0, 0, 0, .05);
+  --raised: rgba(0, 0, 0, .08);
+  --line: rgba(0, 0, 0, .12);
+  --line-strong: rgba(0, 0, 0, .22);
+  --hover: rgba(0, 0, 0, .06);
+  --ink: #12141c;
+  --muted: #3b4053;
+  --faint: #626880;
+  --on-accent: #ffffff;
+  --rim:
+    inset 0 1px 0 rgba(255, 255, 255, .95), inset 1px 0 0 rgba(255, 255, 255, .55),
+    inset 0 -1px 0 rgba(0, 0, 0, .08), inset -1px 0 0 rgba(0, 0, 0, .04);
+  --float: 0 14px 36px rgba(20, 24, 40, .14), 0 2px 6px rgba(20, 24, 40, .08);
+}
+:root[data-theme="glass"][data-tone="light"][data-wall="solid"] body::before {
+  background: radial-gradient(70% 60% at 22% 12%, rgba(255, 255, 255, .55), transparent 70%), radial-gradient(60% 50% at 85% 95%, rgba(0, 0, 0, .05), transparent 70%);
+}
+:root[data-theme="glass"][data-tone="light"] .chat { background: rgba(255, 255, 255, .35); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+:root[data-theme="glass"][data-tone="light"] :is(.chat-head, .composer, .turns, .dialog, .toast, .need, .palette) { background: rgba(255, 255, 255, .6); }
+:root[data-theme="glass"][data-tone="light"] :is(.dialog, .toast, .need, .palette) { background: rgba(255, 255, 255, .78); }
+:root[data-theme="glass"][data-tone="light"] .msg-tools { background: rgba(255, 255, 255, .85); }
+:root[data-theme="glass"][data-tone="light"] :is(input[type="text"], input[type="number"], input[type="url"], input[type="password"], select, textarea, pre.code, .md pre) { background: rgba(0, 0, 0, .06); }
+:root[data-theme="glass"][data-tone="light"] :is(.composer textarea, .address input[type="text"], .palette input) { background: transparent; }
+:root[data-theme="glass"][data-tone="light"] select option { background: #ffffff; color: #12141c; }
+:root[data-theme="glass"][data-tone="light"] .slider { background: rgba(0, 0, 0, .12); }
+:root[data-theme="glass"][data-tone="light"] .veil { background: rgba(255, 255, 255, .4); }
+:root[data-theme="glass"][data-tone="light"] .goo i { background: #aab0c4; }

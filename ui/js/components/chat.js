@@ -405,10 +405,19 @@ function drawTurns() {
 
   const missing = members.filter((id) => !presence(id).present);
   parts.banner.replaceChildren();
+  const awaited = turn.floor || turn.queue[0];
+  const ready = members.filter((id) => presence(id).present && agent(id).role !== "lurker");
   if (missing.length === members.length && members.length) {
     parts.banner.append(h("div", { class: "banner" },
       h("span", {}, "No AI in this chat is connected yet."),
       missing.map((id) => h("button", { class: "btn", onclick: () => connectAgent(id) }, `Connect ${agent(id).name}`))));
+  } else if (awaited && missing.includes(awaited) && ready.length && !turn.stopped && !turn.paused) {
+    // The AI whose turn it is never joined, so everyone else would wait on it for good.
+    const name = agent(awaited).name;
+    parts.banner.append(h("div", { class: "banner" },
+      h("span", {}, `${name} has not joined this chat.`),
+      h("button", { class: "btn", onclick: () => connectAgent(awaited) }, `Connect ${name}`),
+      h("button", { class: "btn", onclick: control({ action: "give", agent: ready[0] }) }, `Let ${agent(ready[0]).name} go first`)));
   }
 }
 
